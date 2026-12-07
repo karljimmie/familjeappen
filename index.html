@@ -288,7 +288,7 @@ main{overflow:hidden}
 window.onerror=function(m,s,l,c,e){var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Fel: '+m+'\nRad '+l+', kolumn '+c+(e&&e.stack?'\n'+String(e.stack).slice(0,300):'')+'\n\n';};
 </script>
 <script>
-{
+(function(){
 const OLD=['#2F6FB0','#D0623F','#2E8B6A','#C4951A','#8A4F8F','#D46A86','#2A8C99','#5C636B'];
 const COLORS=['#557089','#B8643E','#6E7A45','#C2953A','#7E5367','#B8787A','#5E8C83','#8A6A4F'];
 const CNAMES=['Skifferblå','Terrakotta','Mossa','Ockra','Plommon','Ljung','Salvia','Valnöt'];
@@ -389,7 +389,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: namn, händelser och väder är påhittade. Version 3.1</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: namn, händelser och väder är påhittade. Version 3.2</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -526,7 +526,7 @@ window.addEventListener('hashchange',render);
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
-}
+})();
 </script>
 </body>
 </html>
