@@ -270,7 +270,9 @@ main{overflow:hidden}
 .col .chip .dots{margin:2px 0 0}
 .d2 button.none{border:2px dashed var(--warn);color:var(--warn);background:var(--card)}
 .col .plus{border:1px dashed var(--line);background:none;border-radius:10px;min-height:40px;color:var(--mut)}
-.col .ml{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:14px;display:flex;gap:6px;color:var(--mut)}
+.col .ml{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:14px;line-height:20px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:70px!important;min-height:70px!important;overflow:hidden;color:var(--mut);text-align:left}
+.col .ml span{display:-webkit-box;-webkit-line-clamp:3;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:900px){.col .ml{height:auto!important;min-height:40px!important}}
 @media (max-width:900px){.wl{flex-direction:row;justify-content:space-between;align-items:center;min-height:44px}.wk{grid-template-columns:minmax(0,1fr)}.col{min-height:0}.col .chip{flex-direction:row;align-items:center;gap:8px}.d2 button{flex-direction:row;gap:8px;min-height:44px;font-size:13px}}
 .mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mh{font-size:13px;color:var(--mut);padding:0 6px}
@@ -462,7 +464,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.5</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.6</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -479,7 +481,7 @@ VK.vecka=()=>{const m=addD(monday(new Date()),ui.wk*7);const today=ds(new Date()
   for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);
     h+='<div class="col'+(s===today?' today':'')+'"><div class="ch"><b>'+d.getDate()+'</b><span>'+DL[i]+'</span></div>';
     jobs(s).filter(j=>j.key.indexOf('ev-')!==0).forEach(j=>{h+='<button class="wl'+(j.o?' chgd':'')+'" data-act="job" data-key="'+esc(j.key)+'" data-date="'+s+'"><span class="wln">'+esc(j.name)+'</span>'+(j.off?'<span class="small">Ingen</span>':'<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>')+'</button>';});
-    h+=evs(s).map(e=>chip(e,s)).join('')+'<button class="plus" data-act="add" data-date="'+s+'">+ Lägg till</button><button class="ml" data-act="go" data-v="mat" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:40px">'+esc(S.meals[s]||'Ingen mat planerad')+'</button></div>';}
+    h+=evs(s).map(e=>chip(e,s)).join('')+'<button class="plus" data-act="add" data-date="'+s+'">+ Lägg till</button><button class="ml" data-act="go" data-v="mat" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:40px"><span>'+esc(S.meals[s]||'Ingen mat planerad')+'</span></button></div>';}
   return h+'</div>';};
 
 VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+ui.mo,1);const st=monday(f);const today=ds(n);
