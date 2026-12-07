@@ -422,7 +422,7 @@ function evs(s){return S.events.filter(e=>on(e,s)).sort((a,b)=>(a.time||'00:00')
 function who(e){return e.who.map(mem).filter(Boolean);}
 function tint(e){const w=who(e);if(!w.length||w.length===fam().length)return ['var(--soft)','var(--line)'];return [hexA(w[0].color,.15),hexA(w[0].color,.4)];}
 function lhMini(id,lab){const m=mem(id);if(id==='-')return '';return '<span class="lhm" title="'+(lab==='L'?'Lämnar':'Hämtar')+': '+esc(whoName(id))+'"><i>'+lab+'</i>'+(m?av(m,18):'<span class="av q" style="width:18px;height:18px;font-size:10px">?</span>')+'</span>';}
-function chip(e,s){const t=tint(e);const w=who(e);let lh='';if(s){const j=jobs(s).filter(x=>x.key==='ev-'+e.id)[0];if(j&&!j.off)lh='<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>';}
+function chip(e,s){if(typeof s!=='string')s='';const t=tint(e);const w=who(e);let lh='';if(s){const j=jobs(s).filter(x=>x.key==='ev-'+e.id)[0];if(j&&!j.off)lh='<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>';}
   return '<button class="chip" data-act="ev" data-id="'+e.id+'" style="background:'+t[0]+';border-color:'+t[1]+'">'+(e.time?'<b>'+e.time+'</b>':'')+'<span class="tt">'+esc(e.title)+'</span><span class="dots">'+w.map(m=>'<i style="background:'+grad(m.color)+'"></i>').join('')+'</span>'+lh+'</button>';}
 
 function header(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
@@ -458,9 +458,9 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.2</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.3</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
-    days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
+    days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
   T.inkop=()=>'<div class="card"><h2>Inköpslistan<span class="n">'+S.shop.filter(x=>!x.done).length+' kvar</span></h2>'+addForm('qadd')+'<div class="scrl">'+shopList(true)+'</div></div>';
   T.mat=()=>{let r='';for(let i=0;i<7;i++){const s=ds(addD(m,i));r+='<div class="mline'+(s===today?' today':'')+'"><span>'+DS[i]+'</span>'+esc(S.meals[s]||'–')+'</div>';}return '<div class="card"><h2>Veckans mat</h2><div class="scrl">'+r+'</div></div>';};
@@ -487,7 +487,7 @@ VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+u
 
 VK.lista=()=>{const n=new Date();const today=ds(n);let h='<div class="vh"><h1>Kommande</h1><span class="mut">14 dagar framåt</span></div><div class="card">';
   for(let i=0;i<14;i++){const d=addD(n,i);const s=ds(d);const e=evs(s);const jb=jobs(s);
-    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="meal"><b>'+esc(j.name)+':</b> '+(j.off?'ingen idag':'lämnar '+wn(j.l)+(j.lt?' '+j.lt:'')+' · hämtar '+wn(j.h)+(j.ht?' '+j.ht:''))+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
+    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="meal"><b>'+esc(j.name)+':</b> '+(j.off?'ingen idag':'lämnar '+wn(j.l)+(j.lt?' '+j.lt:'')+' · hämtar '+wn(j.h)+(j.ht?' '+j.ht:''))+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
   return h+'</div>';};
 V.kalender=()=>{const c=VK[S.cal]?S.cal:'vecka';const seg='<div class="seg" role="tablist" aria-label="Välj vy">'+[['vecka','Vecka'],['manad','Månad'],['lista','Lista']].map(o=>'<button data-act="cal" data-v="'+o[0]+'" class="'+(c===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>';
   return VK[c]().replace('</h1>','</h1>'+seg);};
