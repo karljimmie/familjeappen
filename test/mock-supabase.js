@@ -28,6 +28,6 @@ window.supabase={createClient:function(){
   auth:{getSession:function(){return Promise.resolve({data:{session:sess()}});},
    signInWithOAuth:function(){sessionStorage.setItem('mockuser',window.__mockLoginAs||'jimmie');setTimeout(function(){location.reload();},10);return Promise.resolve({error:null});},
    signOut:function(){sessionStorage.removeItem('mockuser');return Promise.resolve({});},onAuthStateChange:function(){}},
-  channel:function(){var ch={on:function(type,f,cb){L.push({table:f.table,event:f.event,filter:f.filter,cb:cb});return ch;},subscribe:function(){return ch;}};return ch;},
+  channel:function(){var ch={on:function(type,f,cb){if(!window.__mockNoRealtime)L.push({table:f.table,event:f.event,filter:f.filter,cb:cb});return ch;},subscribe:function(cb){setTimeout(function(){cb&&cb(window.__mockNoRealtime?'CHANNEL_ERROR':'SUBSCRIBED');},20);return ch;}};return ch;},
   removeChannel:function(){}};
 }};})();
