@@ -128,8 +128,16 @@ main{padding:14px 14px 96px}
 .dbtn.na{opacity:.6}
 .dbtn.na .nm{color:var(--mut)!important}
 .av.q.na{box-shadow:inset 0 0 0 2px var(--line);color:var(--mut)}
-.job{padding:10px 0;border-top:1px solid var(--line)}
-.job:first-child{border-top:0;padding-top:0}
+.jcar{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:0}
+.jcar::-webkit-scrollbar{display:none}
+.jslide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 1px}
+.jdots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.jdots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--line)}
+.jdots button.on{background:var(--acc);width:22px;border-radius:5px}
+.jdn{margin-left:auto;display:flex;align-items:center;gap:2px;font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0}
+.jdn button{width:34px;height:34px;border:0;background:none;border-radius:10px;font-size:20px;color:var(--mut)}
+.jdn span{min-width:64px;text-align:center}
+.job{padding:0}
 .jh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .jn{font-weight:600;font-size:17px;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jh .avs{flex:none;margin-left:2px}
@@ -420,9 +428,12 @@ function jobHalf(j,k,lab){const id=j[k];const m=mem(id);const t=k==='l'?j.lt:j.h
   return '<button class="dbtn'+(m||na?'':' none')+(na?' na':'')+'" data-act="jcyc" data-key="'+esc(j.key)+'" data-date="'+j.date+'" data-k="'+k+'">'+(m?av(m,36):na?'<span class="av q na" style="width:36px;height:36px">–</span>':QAV(36))+'<span class="tx"><span class="l">'+lab+'</span><span class="nm">'+esc(whoName(id))+'</span></span><span class="t">'+esc(t||'')+'</span></button>';}
 function jobBlock(j){return '<div class="job"><div class="jh"><span class="jn">'+esc(j.name)+'</span><span class="avs">'+j.kids.map(mem).filter(Boolean).map(m=>av(m,24)).join('')+'</span>'+(j.o?'<span class="chg" title="Ändrat för idag">Ändrat</span>':'')+'<button class="btn g jx" data-act="job" data-key="'+esc(j.key)+'" data-date="'+j.date+'">Ändra</button></div>'+
   (j.off?'<div class="offt">Ingen lämning eller hämtning denna dag</div>':'<div class="drop">'+jobHalf(j,'l','Lämnar')+jobHalf(j,'h','Hämtar')+'</div>')+'</div>';}
-function dropCard(){const n=new Date();let s=ds(n);let lbl='Idag';let js=jobs(s);
-  if(!js.length){for(let i=1;i<8;i++){const d=addD(n,i);const x=jobs(ds(d));if(x.length){js=x;s=ds(d);lbl=i===1?'Imorgon':DL[wd(d)];break;}}}
-  return '<div class="card"><h2>Lämna och hämta<span class="n">'+lbl+'</span></h2><div class="scrl jobs">'+(js.length?js.map(jobBlock).join(''):'<div class="empty">Inget att lämna eller hämta.</div>')+'</div><div class="small" style="margin-top:8px">Tryck på en person för att byta. Schemat ändrar du under Inställningar.</div></div>';}
+function dropCard(){const n=new Date();const off=ui.jd||0;const d=addD(n,off);const s=ds(d);const js=jobs(s);
+  const lbl=off===0?'Idag':off===1?'Imorgon':off===-1?'Igår':DS[wd(d)]+' '+d.getDate()+'/'+(d.getMonth()+1);
+  if(ui.jsi>=js.length)ui.jsi=Math.max(0,js.length-1);
+  const nav='<span class="jdn"><button data-act="jday" data-d="-1" aria-label="Föregående dag">‹</button><span>'+lbl+'</span><button data-act="jday" data-d="1" aria-label="Nästa dag">›</button></span>';
+  const dots=js.length>1?'<div class="jdots">'+js.map((j,i)=>'<button data-act="jgo" data-i="'+i+'" aria-label="Visa '+esc(j.name)+'" class="'+(i===(ui.jsi||0)?'on':'')+'"></button>').join('')+'</div>':'';
+  return '<div class="card"><h2>Lämna och hämta'+nav+'</h2>'+(js.length?'<div class="jcar" id="jcar">'+js.map(j=>'<div class="jslide">'+jobBlock(j)+'</div>').join('')+'</div>'+dots:'<div class="empty">Inget att lämna eller hämta.</div>')+'<div class="small" style="margin-top:8px">'+(js.length>1?'Svajpa för nästa. ':'')+'Tryck på en person för att byta.</div></div>';}
 
 function agenda(s){const list=evs(s);if(!list.length)return '<div class="empty">Inget inplanerat. Skönt!</div>';
   return '<div class="ag">'+list.map(e=>'<button class="row" data-act="ev" data-id="'+e.id+'"><span class="t">'+(e.time||'Heldag')+'</span><span><span class="ti">'+esc(e.title)+'</span>'+(e.src?'<span class="src">'+esc(e.src)+'</span>':'')+'</span><span class="avs">'+who(e).map(m=>av(m,28)).join('')+'</span></button>').join('')+'</div>';}
@@ -439,7 +450,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.0</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.1</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -509,6 +520,7 @@ function render(){let v=(location.hash||'#hem').slice(1);if(v==='vecka'||v==='ma
   let show=v;if((v==='familj'||v==='installningar')&&S.pin&&!ui.unlocked){ui.want=v;show='pin';}
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const el=$('#view');el.className=v==='hem'?'fit':'';el.innerHTML=V[show]();header();
+  const jc=$('#jcar');if(jc){jc.scrollLeft=(ui.jsi||0)*jc.clientWidth;jc.addEventListener('scroll',()=>{const i=Math.round(jc.scrollLeft/Math.max(1,jc.clientWidth));if(i!==ui.jsi){ui.jsi=i;document.querySelectorAll('.jdots button').forEach((b,k)=>b.classList.toggle('on',k===i));}},{passive:true});}
   if(S.theme==='auto')document.documentElement.removeAttribute('data-app-theme');else document.documentElement.setAttribute('data-app-theme',S.theme);}
 const go=()=>{save();render();};
 
@@ -547,6 +559,8 @@ const A={
       '<div class="two"><div class="fld"><label for="j-l">Lämnar</label><select id="j-l">'+personOpts(j.l)+'</select></div><div class="fld"><label for="j-lt">Tid</label><input type="time" id="j-lt" value="'+esc(j.lt||'')+'"></div></div>'+
       '<div class="two"><div class="fld"><label for="j-h">Hämtar</label><select id="j-h">'+personOpts(j.h)+'</select></div><div class="fld"><label for="j-ht">Tid</label><input type="time" id="j-ht" value="'+esc(j.ht||'')+'"></div></div>'+
       '<div class="acts">'+(j.o?'<button type="button" class="btn g del" data-act="jreset">Återställ till schemat</button>':'')+'<button type="button" class="btn" data-act="mclose">Avbryt</button><button type="submit" class="btn p">Spara</button></div></form>';$('#modal').classList.add('on');},
+  jday:t=>{ui.jd=(ui.jd||0)+(+t.dataset.d);ui.jsi=0;render();},
+  jgo:t=>{const c=$('#jcar');if(c)c.scrollTo({left:(+t.dataset.i)*c.clientWidth,behavior:'smooth'});},
   jreset:()=>{delete S.ovr[ui.job];$('#modal').classList.remove('on');go();},
   padd:()=>{const dy={};for(let i=0;i<7;i++)dy[i]={on:false,lt:'',ht:'',l:'',h:''};S.places.push({id:uid(),name:'Ny plats',kids:[],days:dy});go();},
   pdel:t=>{const old=JSON.stringify(S.places);S.places=S.places.filter(p=>p.id!==t.dataset.id);go();toast('Platsen togs bort',()=>{S.places=JSON.parse(old);});},
