@@ -93,8 +93,11 @@ main{padding:14px 14px 96px}
 @media (max-width:1180px){.tright .btn span{display:none}.top{gap:16px}.wx{padding-left:16px}}
 @media (max-width:1100px){.wx .tx{display:none}}
 .tright{margin-left:auto;display:flex;align-items:center;gap:10px}
+@media (max-width:900px){.tright .fam{display:none}}
 @media (max-width:700px){.top{gap:12px;margin-bottom:12px}.clock{font-size:36px}.when .d{font-size:16px}.wx{padding-left:12px}.wx .deg{font-size:22px}.tright .fam,.tright .btn.g{display:none}.tright{gap:6px}}
 @media (max-width:480px){.wx{display:none}}
+@media (max-width:400px){.clock{font-size:30px}.top{gap:10px}.when .d{font-size:15px;white-space:normal;line-height:1.2}.when .w{font-size:13px}.when{flex:1}}
+.when{min-width:0}
 </style>
 <header class="top">
 <div class="clock" id="clock">--:--</div>
@@ -168,7 +171,8 @@ main{padding:14px 14px 96px}
 .pdr .ck{min-height:40px}
 .lhbox{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .lhbox .lb{font-weight:600;margin-bottom:8px}
-@media (max-width:760px){.pdh{display:none}.pdr{grid-template-columns:62px minmax(0,1fr) 104px;border-top:1px solid var(--line);padding:8px 0}.pdr .ck{grid-column:span 3}.pml{display:block}}
+@media (max-width:760px){.pdh{display:none}.pdr{grid-template-columns:minmax(0,1fr) 108px;column-gap:8px;row-gap:4px;border-top:1px solid var(--line);padding:8px 0}.pdr .ck{grid-column:span 2}.pml{display:block;grid-column:span 2;font-size:13px;margin-top:2px}.place{padding:12px}}
+@media (max-width:520px){.mem{grid-template-columns:minmax(0,1fr);gap:10px}.mem .two,.cols .two{grid-template-columns:minmax(0,1fr)}.ph .btn{margin-left:auto}.tl .seg{order:3;width:100%}.tl .seg button{flex:1}}
 .dbtn.none .nm{color:var(--warn)}
 .av.q{background:var(--soft)!important;color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn);text-shadow:none;font-size:16px}
 .dbtn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -308,6 +312,14 @@ main{overflow:hidden}
 .ck{display:flex;align-items:center;gap:8px;min-height:44px}
 .ck input{width:22px;height:22px}
 .tips{margin:0;padding-left:20px}
+.snav{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px 14px}
+.snav::-webkit-scrollbar{display:none}
+.snav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:42px;padding:0 16px;font-weight:500;color:var(--mut);white-space:nowrap}
+.snav button.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.spane{max-width:980px}
+.lj{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--mut);margin-top:6px}
+.lj b{color:var(--ink);font-weight:600;flex:none}
+.lj .lt{white-space:nowrap}
 .tl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
 .tl .ck{flex:1;min-width:150px;font-weight:500}
 .tl .seg button{padding:0 10px;min-height:36px;font-size:14px}
@@ -315,7 +327,10 @@ main{overflow:hidden}
 .ordb button{width:40px;height:40px;border:1px solid var(--line);background:var(--soft);border-radius:10px}
 .calr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .calr .src{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.calr .cn{flex:1;font-weight:500}
+.calr{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;row-gap:4px}
+.calr .src{grid-column:1/-1;justify-self:start}
+.calr .cn{font-weight:500;overflow-wrap:break-word}
+@media (max-width:440px){.sheet{padding:18px;border-radius:18px}.sheet .two{grid-template-columns:minmax(0,1fr)}.sheet h3{font-size:22px}#modal{padding:10px}}
 .calf{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .fam2{max-width:900px}
 .pinw{max-width:340px;margin:20px auto;text-align:center}
@@ -464,7 +479,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.6</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.8</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -493,7 +508,7 @@ VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+u
 
 VK.lista=()=>{const n=new Date();const today=ds(n);let h='<div class="vh"><h1>Kommande</h1><span class="mut">14 dagar framåt</span></div><div class="card">';
   for(let i=0;i<14;i++){const d=addD(n,i);const s=ds(d);const e=evs(s);const jb=jobs(s);
-    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="meal"><b>'+esc(j.name)+':</b> '+(j.off?'ingen idag':'lämnar '+wn(j.l)+(j.lt?' '+j.lt:'')+' · hämtar '+wn(j.h)+(j.ht?' '+j.ht:''))+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
+    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="lj"><b>'+esc(j.name)+'</b>'+(j.off?'<span>ingen idag</span>':'<span class="lhr">'+lhMini(j.l,'L')+(j.lt?'<span class="lt">'+j.lt+'</span>':'')+lhMini(j.h,'H')+(j.ht?'<span class="lt">'+j.ht+'</span>':'')+'</span>')+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
   return h+'</div>';};
 V.kalender=()=>{const c=VK[S.cal]?S.cal:'vecka';const seg='<div class="seg" role="tablist" aria-label="Välj vy">'+[['vecka','Vecka'],['manad','Månad'],['lista','Lista']].map(o=>'<button data-act="cal" data-v="'+o[0]+'" class="'+(c===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>';
   return VK[c]().replace('</h1>','</h1>'+seg);};
@@ -518,15 +533,18 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
     '<div class="fld"><span class="lb">Barn</span><div class="pick">'+kids().map(m=>'<button type="button" class="pk'+(p.kids.indexOf(m.id)>-1?' on':'')+'" data-act="pkid" data-id="'+p.id+'" data-m="'+m.id+'">'+av(m,30)+esc(m.name)+'</button>').join('')+'</div></div>'+
     '<div class="pdays"><div class="pdh"><span>Dag</span><span>Lämnar</span><span>Tid</span><span>Hämtar</span><span>Tid</span></div>'+[0,1,2,3,4,5,6].map(i=>{const d=p.days[i];const at=' data-id="'+p.id+'" data-d="'+i+'"';
       return '<div class="pdr'+(d.on?'':' offd')+'"><label class="ck"><input type="checkbox" data-ch="pday" data-f="on"'+at+(d.on?' checked':'')+'>'+DS[i]+'</label><span class="pml">Lämnar</span><select aria-label="Lämnar '+DL[i]+'" data-ch="pday" data-f="l"'+at+'>'+personOpts(d.l)+'</select><input type="time" aria-label="Lämnas '+DL[i]+'" data-ch="pday" data-f="lt"'+at+' value="'+esc(d.lt)+'"><span class="pml">Hämtar</span><select aria-label="Hämtar '+DL[i]+'" data-ch="pday" data-f="h"'+at+'>'+personOpts(d.h)+'</select><input type="time" aria-label="Hämtas '+DL[i]+'" data-ch="pday" data-f="ht"'+at+' value="'+esc(d.ht)+'"></div>';}).join('')+'</div></div>').join('');
-  return '<div class="vh"><h1>Inställningar</h1>'+(S.pin?'<button class="btn" data-act="lock">Lås igen</button>':'')+'</div><div class="card" style="margin-bottom:16px"><h2>Lämna och hämta</h2><p class="small" style="margin-top:-4px">Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.</p>'+pl+'<button class="btn" data-act="padd">+ Lägg till plats</button></div><div class="cols"><div class="stackc">'+
-  '<div class="card"><h2>Hemvyn</h2><p class="small" style="margin-top:-4px">Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.</p>'+tl+'</div>'+
-  '<div class="card"><h2>Kalendrar</h2><p class="small" style="margin-top:-4px">Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.</p>'+cl+
-  '<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form></div></div><div class="stackc">'+
-  '<div class="card"><h2>Butikens ordning</h2><div class="small" style="margin-bottom:6px">Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.</div>'+S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join('')+'</div>'+
-  '<div class="card"><h2>Utseende</h2><div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div><p class="small">Automatiskt följer enhetens ljust och mörkt läge.</p></div>'+
-  '<div class="card"><h2>PIN-lås</h2>'+(S.pin?'<p class="mut" style="margin-top:0">PIN är på. Familj och Inställningar kräver kod. Inköp, kalender och mat är alltid öppna.</p><button class="btn" data-act="pinoff">Stäng av PIN</button>':'<p class="mut" style="margin-top:0">Lås Familj och Inställningar så att barn och gäster inte ändrar av misstag.</p><form data-form="pin" class="addrow"><input type="text" id="pin-new" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 siffror" aria-label="Ny PIN-kod"><button class="btn p" type="submit">Slå på</button></form>')+'</div>'+
-  '<div class="card"><h2>Sätt upp iPaden på väggen</h2><ol class="tips"><li>Öppna appen i Safari och välj Dela → Lägg till på hemskärmen.</li><li>Inställningar → Skärm och ljusstyrka → Automatisk låsning: Aldrig.</li><li>Slå på Guidad åtkomst under Hjälpmedel för att låsa iPaden till appen.</li><li>Tryck Natt i toppen för klocka och mörk skärm på kvällen.</li></ol></div>'+
-  '<div class="card"><h2>Om prototypen</h2><p class="mut" style="margin-top:0">Händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button></div></div></div>';};
+  const card=(t,d,body)=>'<div class="card"><h2>'+t+'</h2>'+(d?'<p class="small" style="margin-top:-4px">'+d+'</p>':'')+body+'</div>';
+  const SEC={
+    lh:['Lämna och hämta',()=>card('Lämna och hämta','Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.',pl+'<button class="btn" data-act="padd">+ Lägg till plats</button>')],
+    hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)],
+    kal:['Kalendrar',()=>card('Kalendrar','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
+    butik:['Butiken',()=>card('Butikens ordning','Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.',S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join(''))],
+    utse:['Utseende',()=>card('Utseende','Automatiskt följer enhetens ljusa och mörka läge.','<div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>')],
+    pin:['PIN-lås',()=>card('PIN-lås','',(S.pin?'<p class="mut" style="margin-top:0">PIN är på. Familj och Inställningar kräver kod. Inköp, kalender och mat är alltid öppna.</p><button class="btn" data-act="pinoff">Stäng av PIN</button>':'<p class="mut" style="margin-top:0">Lås Familj och Inställningar så att barn och gäster inte ändrar av misstag.</p><form data-form="pin" class="addrow"><input type="text" id="pin-new" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 siffror" aria-label="Ny PIN-kod"><button class="btn p" type="submit">Slå på</button></form>'))],
+    ipad:['iPad',()=>card('Sätt upp iPaden på väggen','','<ol class="tips"><li>Öppna appen i Safari och välj Dela → Lägg till på hemskärmen.</li><li>Inställningar → Skärm och ljusstyrka → Automatisk låsning: Aldrig.</li><li>Slå på Guidad åtkomst under Hjälpmedel för att låsa iPaden till appen.</li><li>Tryck Natt i toppen för klocka och mörk skärm på kvällen.</li></ol>')],
+    om:['Om',()=>card('Om prototypen','','<p class="mut" style="margin-top:0">Händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button>')]};
+  const cur=SEC[S.setTab]?S.setTab:'lh';
+  return '<div class="vh"><h1>Inställningar</h1>'+(S.pin?'<button class="btn" data-act="lock">Lås igen</button>':'')+'</div><nav class="snav" aria-label="Inställningar">'+Object.keys(SEC).map(k=>'<button data-act="stab" data-v="'+k+'" class="'+(k===cur?'on':'')+'"'+(k===cur?' aria-current="page"':'')+'>'+SEC[k][0]+'</button>').join('')+'</nav><div class="spane">'+SEC[cur][1]()+'</div>';};
 
 V.pin=()=>'<div class="pinw"><h1>Ange PIN</h1><p class="mut">För att öppna '+(ui.want==='familj'?'Familj':'Inställningar')+'</p><div class="pdots'+(ui.pinErr?' err':'')+'">'+[0,1,2,3].map(i=>'<i class="'+(i<ui.pinIn.length?'f':'')+'"></i>').join('')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button data-act="pk2" data-k="'+k+'">'+k+'</button>':'<span></span>').join('')+'</div></div>';
 
@@ -553,6 +571,7 @@ function addItem(n){n=n.trim();if(!n)return;const ex=S.shop.filter(x=>x.name.toL
 const A={
   go:t=>{location.hash=t.dataset.v;},
   cal:t=>{S.cal=t.dataset.v;go();},
+  stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
   tcol:t=>{S.tiles[+t.dataset.i].col=+t.dataset.v;go();},
   tmove:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.tiles.length)return;const x=S.tiles[i];S.tiles[i]=S.tiles[j];S.tiles[j]=x;go();},
   cdel:t=>{const old=S.cals.slice();S.cals=S.cals.filter(c=>c.id!==t.dataset.id);go();toast('Kalendern togs bort',()=>{S.cals=old;});},
@@ -621,7 +640,7 @@ document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dat
   if(k==='mkid'){m.kid=t.checked;go();}
   if(k==='mimg'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);m.img=c.toDataURL('image/jpeg',.82);go();};im.src=r.result;};r.readAsDataURL(t.files[0]);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('on');$('#night').classList.remove('on');}});
-window.addEventListener('hashchange',render);
+window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');render();});
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
