@@ -320,7 +320,7 @@ function seed(){
   const shop=[['Bananer'],['Gurka'],['Clementiner'],['Mjölk'],['Ost'],['Filmjölk'],['Kycklingfilé'],['Tortillabröd'],['Krossade tomater'],['Blöjor stl 5'],['Diskmedel'],['Kaffe',1],['Smör',1]].map(x=>({id:uid(),name:x[0],cat:guess(x[0]),done:!!x[1]}));
   const drop={};for(let i=0;i<5;i++)drop[i]={l:i%2?'s':'j',lt:'07:45',h:i%2?'j':'s',ht:'16:15'};
   return {v:1,theme:'auto',cats:CATS.slice(),
-    members:[{id:'j',name:'Jimmie',color:COLORS[0],av:'init',icon:'sun',role:'edit',kid:false,img:''},{id:'s',name:'Sara',color:COLORS[1],av:'init',icon:'heart',role:'edit',kid:false,img:''},{id:'e',name:'Ella',color:COLORS[2],av:'icon',icon:'star',role:'view',kid:true,img:''},{id:'l',name:'Leo',color:COLORS[3],av:'icon',icon:'leaf',role:'view',kid:true,img:''}],
+    members:[{id:'j',name:'Jimmie',color:COLORS[0],av:'init',icon:'sun',role:'edit',kid:false,img:''},{id:'s',name:'Johanna',color:COLORS[1],av:'init',icon:'heart',role:'edit',kid:false,img:''},{id:'e',name:'Vilma',color:COLORS[2],av:'icon',icon:'star',role:'view',kid:true,img:''},{id:'l',name:'Valter',color:COLORS[3],av:'icon',icon:'leaf',role:'view',kid:true,img:''}],
     events:[
       {id:uid(),title:'Löpning',who:['j'],date:d(0),time:'19:00',rep:'w',src:''},
       {id:uid(),title:'Barnrytmik',who:['e','s'],date:d(1),time:'17:15',rep:'w',src:'Föreningen (iCal)'},
@@ -341,10 +341,12 @@ let S;
 try{S=JSON.parse(localStorage.getItem('familjeappen-v1')||'null');}catch(e){S=null;}
 if(!S||S.v!==1)S=seed();
 S.shop.forEach(x=>{if(/mjölk/i.test(x.name))x.cat=guess(x.name);});
-S.members.forEach(m=>{const i=OLD.indexOf(m.color);if(i>-1)m.color=COLORS[i];});
+S.members.forEach(m=>{const i=OLD.indexOf(m.color);if(i>-1)m.color=COLORS[i];const nn={Sara:'Johanna',Ella:'Vilma',Leo:'Valter'}[m.name];if(nn)m.name=nn;});
+
 if(!S.tiles)S.tiles=[{id:'drop',on:true,col:0},{id:'idag',on:true,col:0},{id:'veckan',on:true,col:1},{id:'inkop',on:true,col:2},{id:'mat',on:false,col:2},{id:'vader',on:false,col:0}];
 if(S.pin==null)S.pin='';
-if(!S.cals)S.cals=[{id:uid(),src:'Edlevo',name:'Förskolan',who:['e','l']},{id:uid(),src:'Google Kalender',name:'Saras kalender',who:['s']},{id:uid(),src:'laget.se',name:'Barnrytmik',who:['e']}];
+if(!S.cals)S.cals=[{id:uid(),src:'Edlevo',name:'Förskolan',who:['e','l']},{id:uid(),src:'Google Kalender',name:'Johannas kalender',who:['s']},{id:uid(),src:'laget.se',name:'Barnrytmik',who:['e']}];
+S.cals.forEach(c=>{if(c.name==='Saras kalender')c.name='Johannas kalender';});
 const save=()=>{try{localStorage.setItem('familjeappen-v1',JSON.stringify(S));}catch(e){}};
 const ui={wk:0,mo:0,mat:0,edit:null,pick:[],undo:null,resetArm:false,unlocked:false,pinIn:'',pinErr:false};
 const TILES={drop:'Lämna och hämta',idag:'Idag',veckan:'Veckan',inkop:'Inköpslistan',mat:'Veckans mat',vader:'Väder'};
@@ -389,7 +391,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: namn, händelser och väder är påhittade. Version 3.2</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 3.3</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -445,7 +447,7 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
   '<div class="card"><h2>Utseende</h2><div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div><p class="small">Automatiskt följer enhetens ljust och mörkt läge.</p></div>'+
   '<div class="card"><h2>PIN-lås</h2>'+(S.pin?'<p class="mut" style="margin-top:0">PIN är på. Familj och Inställningar kräver kod. Inköp, kalender och mat är alltid öppna.</p><button class="btn" data-act="pinoff">Stäng av PIN</button>':'<p class="mut" style="margin-top:0">Lås Familj och Inställningar så att barn och gäster inte ändrar av misstag.</p><form data-form="pin" class="addrow"><input type="text" id="pin-new" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 siffror" aria-label="Ny PIN-kod"><button class="btn p" type="submit">Slå på</button></form>')+'</div>'+
   '<div class="card"><h2>Sätt upp iPaden på väggen</h2><ol class="tips"><li>Öppna appen i Safari och välj Dela → Lägg till på hemskärmen.</li><li>Inställningar → Skärm och ljusstyrka → Automatisk låsning: Aldrig.</li><li>Slå på Guidad åtkomst under Hjälpmedel för att låsa iPaden till appen.</li><li>Tryck Natt i toppen för klocka och mörk skärm på kvällen.</li></ol></div>'+
-  '<div class="card"><h2>Om prototypen</h2><p class="mut" style="margin-top:0">Namn, händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button></div></div></div>';};
+  '<div class="card"><h2>Om prototypen</h2><p class="mut" style="margin-top:0">Händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button></div></div></div>';};
 
 V.pin=()=>'<div class="pinw"><h1>Ange PIN</h1><p class="mut">För att öppna '+(ui.want==='familj'?'Familj':'Inställningar')+'</p><div class="pdots'+(ui.pinErr?' err':'')+'">'+[0,1,2,3].map(i=>'<i class="'+(i<ui.pinIn.length?'f':'')+'"></i>').join('')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button data-act="pk2" data-k="'+k+'">'+k+'</button>':'<span></span>').join('')+'</div></div>';
 
