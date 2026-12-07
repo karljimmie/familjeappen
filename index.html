@@ -145,6 +145,13 @@ main{padding:14px 14px 96px}
 .chg{font-size:12px;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 8px}
 .jx{margin-left:auto;min-height:36px;padding:0 10px;font-size:14px;color:var(--mut)}
 .offt{font-size:14px;color:var(--mut);padding:6px 0}
+.wl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--soft);text-align:left;width:100%}
+.wl.chgd{border-color:var(--acc)}
+.wln{font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:break-word;max-width:100%}
+.lhr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lhm{display:inline-flex;align-items:center;gap:3px}
+.lhm i{font-style:normal;font-size:11px;color:var(--mut);font-weight:600}
+.lhm .av{box-shadow:0 0 0 1px var(--card)}
 .wj{border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;background:var(--soft)}
 .wjn{border:0;background:none;text-align:left;font-size:13px;font-weight:600;padding:0 2px;min-height:24px;overflow-wrap:break-word;color:var(--ink)}
 .place{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
@@ -260,7 +267,7 @@ main{overflow:hidden}
 .d2 button.none{border:2px dashed var(--warn);color:var(--warn);background:var(--card)}
 .col .plus{border:1px dashed var(--line);background:none;border-radius:10px;min-height:40px;color:var(--mut)}
 .col .ml{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:14px;display:flex;gap:6px;color:var(--mut)}
-@media (max-width:900px){.wk{grid-template-columns:minmax(0,1fr)}.col{min-height:0}.col .chip{flex-direction:row;align-items:center;gap:8px}.d2 button{flex-direction:row;gap:8px;min-height:44px;font-size:13px}}
+@media (max-width:900px){.wl{flex-direction:row;justify-content:space-between;align-items:center;min-height:44px}.wk{grid-template-columns:minmax(0,1fr)}.col{min-height:0}.col .chip{flex-direction:row;align-items:center;gap:8px}.d2 button{flex-direction:row;gap:8px;min-height:44px;font-size:13px}}
 .mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mh{font-size:13px;color:var(--mut);padding:0 6px}
 .mc{background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:104px;padding:7px;text-align:left;display:flex;flex-direction:column;gap:3px}
@@ -414,8 +421,9 @@ function on(e,s){if(!e.rep||e.rep==='n')return e.date===s;if(s<e.date)return fal
 function evs(s){return S.events.filter(e=>on(e,s)).sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00'));}
 function who(e){return e.who.map(mem).filter(Boolean);}
 function tint(e){const w=who(e);if(!w.length||w.length===fam().length)return ['var(--soft)','var(--line)'];return [hexA(w[0].color,.15),hexA(w[0].color,.4)];}
-function chip(e){const t=tint(e);const w=who(e);
-  return '<button class="chip" data-act="ev" data-id="'+e.id+'" style="background:'+t[0]+';border-color:'+t[1]+'">'+(e.time?'<b>'+e.time+'</b>':'')+'<span class="tt">'+esc(e.title)+'</span><span class="dots">'+w.map(m=>'<i style="background:'+grad(m.color)+'"></i>').join('')+'</span></button>';}
+function lhMini(id,lab){const m=mem(id);if(id==='-')return '';return '<span class="lhm" title="'+(lab==='L'?'Lämnar':'Hämtar')+': '+esc(whoName(id))+'"><i>'+lab+'</i>'+(m?av(m,18):'<span class="av q" style="width:18px;height:18px;font-size:10px">?</span>')+'</span>';}
+function chip(e,s){const t=tint(e);const w=who(e);let lh='';if(s){const j=jobs(s).filter(x=>x.key==='ev-'+e.id)[0];if(j&&!j.off)lh='<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>';}
+  return '<button class="chip" data-act="ev" data-id="'+e.id+'" style="background:'+t[0]+';border-color:'+t[1]+'">'+(e.time?'<b>'+e.time+'</b>':'')+'<span class="tt">'+esc(e.title)+'</span><span class="dots">'+w.map(m=>'<i style="background:'+grad(m.color)+'"></i>').join('')+'</span>'+lh+'</button>';}
 
 function header(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
   $('#today').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()];$('#week').textContent='Vecka '+isoWk(n);
@@ -450,7 +458,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.1</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.2</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(chip).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -466,9 +474,8 @@ const VK={};
 VK.vecka=()=>{const m=addD(monday(new Date()),ui.wk*7);const today=ds(new Date());let h='<div class="vh"><h1>Vecka '+isoWk(m)+'</h1><span class="mut">'+m.getDate()+' '+MO[m.getMonth()]+' – '+addD(m,6).getDate()+' '+MO[addD(m,6).getMonth()]+'</span><span class="nv"><button class="btn" data-act="wk" data-d="-1" aria-label="Förra veckan">‹</button><button class="btn" data-act="wk" data-d="0">Idag</button><button class="btn" data-act="wk" data-d="1" aria-label="Nästa vecka">›</button></span></div><div class="wk">';
   for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);
     h+='<div class="col'+(s===today?' today':'')+'"><div class="ch"><b>'+d.getDate()+'</b><span>'+DL[i]+'</span></div>';
-    jobs(s).forEach(j=>{const sm=(k,lab)=>{const id=j[k];const m=mem(id);const na=id==='-';return '<button data-act="jcyc" data-key="'+esc(j.key)+'" data-date="'+s+'" data-k="'+k+'" aria-label="Byt vem som '+lab.toLowerCase()+'"'+(m||na?'':' class="none"')+'>'+lab+' '+(m?av(m,22):na?'<span class="small">–</span>':QAV(22))+'</button>';};
-      h+='<div class="wj"><button class="wjn" data-act="job" data-key="'+esc(j.key)+'" data-date="'+s+'">'+esc(j.name)+(j.o?' ·':'')+'</button>'+(j.off?'<div class="small">Ingen idag</div>':'<div class="d2">'+sm('l','Lämnar')+sm('h','Hämtar')+'</div>')+'</div>';});
-    h+=evs(s).map(chip).join('')+'<button class="plus" data-act="add" data-date="'+s+'">+ Lägg till</button><button class="ml" data-act="go" data-v="mat" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:40px">'+esc(S.meals[s]||'Ingen mat planerad')+'</button></div>';}
+    jobs(s).filter(j=>j.key.indexOf('ev-')!==0).forEach(j=>{h+='<button class="wl'+(j.o?' chgd':'')+'" data-act="job" data-key="'+esc(j.key)+'" data-date="'+s+'"><span class="wln">'+esc(j.name)+'</span>'+(j.off?'<span class="small">Ingen</span>':'<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>')+'</button>';});
+    h+=evs(s).map(e=>chip(e,s)).join('')+'<button class="plus" data-act="add" data-date="'+s+'">+ Lägg till</button><button class="ml" data-act="go" data-v="mat" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:40px">'+esc(S.meals[s]||'Ingen mat planerad')+'</button></div>';}
   return h+'</div>';};
 
 VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+ui.mo,1);const st=monday(f);const today=ds(n);
