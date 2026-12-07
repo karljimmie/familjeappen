@@ -1,0 +1,33 @@
+(function(){
+window.supabase={createClient:function(){
+ var DBK='mockdb';function db(){return JSON.parse(localStorage.getItem(DBK)||'{}');}function wdb(d){localStorage.setItem(DBK,JSON.stringify(d));}
+ var users={jimmie:{id:'00000000-0000-4000-8000-000000000001',email:'jimmie@x.se',user_metadata:{full_name:'Jimmie Johansson'}},johanna:{id:'00000000-0000-4000-8000-000000000002',email:'johanna@x.se',user_metadata:{full_name:'Johanna S'}}};
+ function sess(){var u=sessionStorage.getItem('mockuser');return u?{user:users[u]}:null;}
+ var bc=new BroadcastChannel('mockrt');var L=[];
+ bc.onmessage=function(e){var ev=e.data;L.forEach(function(l){if(l.table!==ev.table||l.event!==ev.type)return;if(l.filter){var p=l.filter.split('=eq.');var rec=ev.new||ev.old;if(String(rec[p[0]])!==p[1])return;}l.cb({new:ev.new,old:ev.old});});};
+ function notify(ev){bc.postMessage(JSON.parse(JSON.stringify(ev)));}
+ function Q(t){this.t=t;this.f=[];this.op='select';}
+ Q.prototype.select=function(){return this;};Q.prototype.eq=function(c,v){this.f.push([c,v]);return this;};Q.prototype.is=function(c,v){this.f.push([c,v]);return this;};
+ Q.prototype.order=function(c,o){this.ord=[c,(o&&o.ascending===false)?-1:1];return this;};Q.prototype.limit=function(n){this.lim=n;return this;};Q.prototype.single=function(){this.one=true;return this;};
+ Q.prototype.upsert=function(rows,opt){this.op='upsert';this.rows=Array.isArray(rows)?rows:[rows];this.conf=((opt&&opt.onConflict)||'id').split(',');return this;};
+ Q.prototype.update=function(o){this.op='update';this.patch=o;return this;};Q.prototype.delete=function(){this.op='delete';return this;};
+ Q.prototype.match=function(r){return this.f.every(function(x){return x[1]===null?r[x[0]]==null:String(r[x[0]])===String(x[1]);});};
+ Q.prototype.then=function(res){var self=this;setTimeout(function(){try{res(self.run());}catch(e){res({data:null,error:{message:String(e)}});}},5);};
+ Q.prototype.run=function(){var self=this;var d=db();var T=d[this.t]=d[this.t]||[];
+  if(this.op==='select'){var out=T.filter(function(r){return self.match(r);});if(this.ord){var c=this.ord[0],s=this.ord[1];out.sort(function(a,b){return a[c]>b[c]?s:a[c]<b[c]?-s:0;});}if(this.lim)out=out.slice(0,this.lim);
+    if(this.one){if(out.length!==1)return {data:null,error:{message:'single '+out.length}};return {data:out[0],error:null};}return {data:JSON.parse(JSON.stringify(out)),error:null};}
+  if(this.op==='upsert'){this.rows.forEach(function(row){var i=T.findIndex(function(r){return self.conf.every(function(c){return String(r[c])===String(row[c]);});});
+    if(i>-1){Object.assign(T[i],row);notify({table:self.t,type:'UPDATE',new:T[i]});}else{var nr=Object.assign({created_at:new Date().toISOString(),user_id:null,invite_email:null},row);T.push(nr);notify({table:self.t,type:'INSERT',new:nr});}});wdb(d);window.__writes=(window.__writes||0)+1;return {data:null,error:null};}
+  if(this.op==='update'){T.filter(function(r){return self.match(r);}).forEach(function(r){Object.assign(r,self.patch);notify({table:self.t,type:'UPDATE',new:r});});wdb(d);return {data:null,error:null};}
+  if(this.op==='delete'){var keep=[];T.forEach(function(r){if(self.match(r))notify({table:self.t,type:'DELETE',old:r});else keep.push(r);});d[this.t]=keep;wdb(d);return {data:null,error:null};}};
+ return {from:function(t){return new Q(t);},
+  rpc:function(name,a){return new Promise(function(res){setTimeout(function(){var d=db();var s=sess();d.members=d.members||[];d.households=d.households||[];
+   if(name==='claim_invites'){var n=0;d.members.forEach(function(m){if(!m.user_id&&m.invite_email&&m.invite_email.toLowerCase()===s.user.email.toLowerCase()){m.user_id=s.user.id;m.invite_email=null;n++;}});wdb(d);res({data:n,error:null});}
+   else if(name==='create_household'){var hid=crypto.randomUUID();d.households.push({id:hid,name:a.hname,settings:{}});d.members.push({id:crypto.randomUUID(),household_id:hid,user_id:s.user.id,invite_email:null,name:a.my_name,color:a.my_color,avatar:'init',icon:'star',role:'edit',is_kid:false,is_helper:false,sort:0});wdb(d);res({data:hid,error:null});}
+   else res({data:null,error:{message:'okänd rpc'}});},5);});},
+  auth:{getSession:function(){return Promise.resolve({data:{session:sess()}});},
+   signInWithOAuth:function(){sessionStorage.setItem('mockuser',window.__mockLoginAs||'jimmie');setTimeout(function(){location.reload();},10);return Promise.resolve({error:null});},
+   signOut:function(){sessionStorage.removeItem('mockuser');return Promise.resolve({});},onAuthStateChange:function(){}},
+  channel:function(){var ch={on:function(type,f,cb){L.push({table:f.table,event:f.event,filter:f.filter,cb:cb});return ch;},subscribe:function(){return ch;}};return ch;},
+  removeChannel:function(){}};
+}};})();

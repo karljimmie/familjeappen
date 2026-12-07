@@ -109,6 +109,7 @@ main{padding:14px 14px 96px}
 </div>
 <div class="tright">
 <div class="avs fam" id="famRow"></div>
+<button class="btn g" id="cloudBtn" data-act="cloudbtn" style="display:none"></button>
 <button class="btn g" data-act="night" aria-label="Nattläge"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></svg><span>Natt</span></button>
 <button class="btn p" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ny händelse</span></button>
 </div>
@@ -312,6 +313,18 @@ main{overflow:hidden}
 .ck{display:flex;align-items:center;gap:8px;min-height:44px}
 .ck input{width:22px;height:22px}
 .tips{margin:0;padding-left:20px}
+.sdot{width:10px;height:10px;border-radius:50%;background:#6E7A45;display:inline-block}
+.sdot.bad{background:var(--warn)}
+.sdot.wait{background:var(--line)}
+.onb{max-width:640px;margin:10px auto}
+.lban{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;border-color:var(--acc)}
+#cloudBtn span{display:inline-block!important}
+#cloudBtn{gap:6px;white-space:nowrap}
+@media (max-width:700px){#cloudBtn{display:none!important}}
+.onb h1{font-size:30px;font-weight:600;margin-bottom:10px}
+.acc{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.accp{display:flex;align-items:center;gap:10px}
+.acc form{flex:1 1 260px;max-width:420px}
 .snav{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px 14px}
 .snav::-webkit-scrollbar{display:none}
 .snav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:42px;padding:0 16px;font-weight:500;color:var(--mut);white-space:nowrap}
@@ -348,6 +361,7 @@ main{overflow:hidden}
 <script>
 window.onerror=function(m,s,l,c,e){var b=document.getElementById('errbox');b.style.display='block';b.textContent+='Fel: '+m+'\nRad '+l+', kolumn '+c+(e&&e.stack?'\n'+String(e.stack).slice(0,300):'')+'\n\n';};
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 (function(){
 const OLD=['#2F6FB0','#D0623F','#2E8B6A','#C4951A','#8A4F8F','#D46A86','#2A8C99','#5C636B'];
@@ -371,7 +385,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';};
 const shade=(h,t)=>{const n=parseInt(h.slice(1),16);let r=n>>16&255,g=n>>8&255,b=n&255;const k=t<0?0:255,a=Math.abs(t);r=Math.round(r+(k-r)*a);g=Math.round(g+(k-g)*a);b=Math.round(b+(k-b)*a);return 'rgb('+r+','+g+','+b+')';};
 const grad=c=>'linear-gradient(150deg,'+shade(c,.24)+' 0%,'+c+' 55%,'+shade(c,-.2)+' 100%)';
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uuid=()=>{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});};
+const uid=uuid;
 const guess=n=>{const s=n.toLowerCase();for(let i=0;i<GUESS.length;i++){if(GUESS[i][0].test(s))return GUESS[i][1];}return 'Övrigt';};
 const CHECK='<svg class="i" width="16" height="16" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -408,7 +423,8 @@ if(!S.tiles)S.tiles=[{id:'drop',on:true,col:0},{id:'idag',on:true,col:0},{id:'ve
 if(S.pin==null)S.pin='';
 if(!S.cals)S.cals=[{id:uid(),src:'Edlevo',name:'Förskolan',who:['e','l']},{id:uid(),src:'Google Kalender',name:'Johannas kalender',who:['s']},{id:uid(),src:'laget.se',name:'Barnrytmik',who:['e']}];
 S.cals.forEach(c=>{if(c.name==='Saras kalender')c.name='Johannas kalender';});
-const save=()=>{try{localStorage.setItem('familjeappen-v1',JSON.stringify(S));}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem('familjeappen-v1',JSON.stringify(S));}catch(e){}};
+const save=()=>{saveLocal();cloudSync();};
 const ui={wk:0,mo:0,mat:0,edit:null,pick:[],undo:null,resetArm:false,unlocked:false,pinIn:'',pinErr:false};
 const TILES={drop:'Lämna och hämta',idag:'Idag',veckan:'Veckan',inkop:'Inköpslistan',mat:'Veckans mat',vader:'Väder'};
 const SOURCES=['Edlevo','SchoolSoft','Unikum','IST','Skola24','InfoMentor','Vklass','laget.se','SportAdmin','Google Kalender','iCloud','Outlook','Annan iCal-länk'];
@@ -479,7 +495,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">Exempel: händelser och väder är påhittade. Version 4.8</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelser och väder är påhittade.')+' Version 5.0</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -488,8 +504,9 @@ V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   T.vader=()=>'<div class="card"><h2>Väder<span class="n">Alingsås (exempel)</span></h2><div class="fc">'+[['Idag','2°','Halvklart'],['Tis','4°','Regn'],['Ons','3°','Mulet'],['Tor','1°','Sol'],['Fre','-1°','Frost']].map(x=>'<div><span class="small">'+x[0]+'</span><b>'+x[1]+'</b><span class="small">'+x[2]+'</span></div>').join('')+'</div></div>';
   const cols=[[],[],[]];S.tiles.forEach(t=>{if(t.on&&T[t.id])cols[t.col].push(T[t.id]());});
   const W=['minmax(0,1fr)','minmax(0,1.25fr)','minmax(0,.95fr)'];const used=[0,1,2].filter(i=>cols[i].length);
-  if(!used.length)return '<div class="card"><h2>Hemvyn är tom</h2><p class="mut">Välj rutor under Inställningar.</p><button class="btn p" data-act="go" data-v="installningar">Till inställningar</button></div>';
-  return '<div class="home" style="--cols:'+used.map(i=>W[i]).join(' ')+'">'+used.map(i=>'<div class="stackc">'+cols[i].join('')+'</div>').join('')+'</div>';};
+  const ban=(CLOUD&&C.state==='out')?'<div class="card lban"><span><b>Logga in för att synka med familjen</b><span class="small" style="display:block">Då delar ni kalender, lämna och hämta, mat och inköpslistan mellan iPad och telefoner.</span></span><button class="btn p" data-act="login">Logga in med Google</button></div>':'';
+  if(!used.length)return ban+'<div class="card"><h2>Hemvyn är tom</h2><p class="mut">Välj rutor under Inställningar.</p><button class="btn p" data-act="go" data-v="installningar">Till inställningar</button></div>';
+  return ban+'<div class="home" style="--cols:'+used.map(i=>W[i]).join(' ')+'">'+used.map(i=>'<div class="stackc">'+cols[i].join('')+'</div>').join('')+'</div>';};
 
 const VK={};
 VK.vecka=()=>{const m=addD(monday(new Date()),ui.wk*7);const today=ds(new Date());let h='<div class="vh"><h1>Vecka '+isoWk(m)+'</h1><span class="mut">'+m.getDate()+' '+MO[m.getMonth()]+' – '+addD(m,6).getDate()+' '+MO[addD(m,6).getMonth()]+'</span><span class="nv"><button class="btn" data-act="wk" data-d="-1" aria-label="Förra veckan">‹</button><button class="btn" data-act="wk" data-d="0">Idag</button><button class="btn" data-act="wk" data-d="1" aria-label="Nästa vecka">›</button></span></div><div class="wk">';
@@ -534,7 +551,13 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
     '<div class="pdays"><div class="pdh"><span>Dag</span><span>Lämnar</span><span>Tid</span><span>Hämtar</span><span>Tid</span></div>'+[0,1,2,3,4,5,6].map(i=>{const d=p.days[i];const at=' data-id="'+p.id+'" data-d="'+i+'"';
       return '<div class="pdr'+(d.on?'':' offd')+'"><label class="ck"><input type="checkbox" data-ch="pday" data-f="on"'+at+(d.on?' checked':'')+'>'+DS[i]+'</label><span class="pml">Lämnar</span><select aria-label="Lämnar '+DL[i]+'" data-ch="pday" data-f="l"'+at+'>'+personOpts(d.l)+'</select><input type="time" aria-label="Lämnas '+DL[i]+'" data-ch="pday" data-f="lt"'+at+' value="'+esc(d.lt)+'"><span class="pml">Hämtar</span><select aria-label="Hämtar '+DL[i]+'" data-ch="pday" data-f="h"'+at+'>'+personOpts(d.h)+'</select><input type="time" aria-label="Hämtas '+DL[i]+'" data-ch="pday" data-f="ht"'+at+' value="'+esc(d.ht)+'"></div>';}).join('')+'</div></div>').join('');
   const card=(t,d,body)=>'<div class="card"><h2>'+t+'</h2>'+(d?'<p class="small" style="margin-top:-4px">'+d+'</p>':'')+body+'</div>';
+  const konto=()=>{if(!CLOUD)return card('Konto','','<p class="mut" style="margin-top:0">Inloggning och synk fungerar i appen på karljimmie.github.io/lagistik. Här visas prototypen med data bara i den här webbläsaren.</p>');
+    if(C.state!=='in')return card('Konto','Logga in med Google för att dela familjens planering mellan iPad, telefoner och dator.','<button class="btn p" data-act="login">Logga in med Google</button>'+(C.state==='err'?'<p class="small" style="color:var(--warn)">Fel: '+esc(C.err)+'</p>':''));
+    const rows=S.members.filter(m=>!m.kid).map(m=>{const st=m.uid?(C.user&&m.uid===C.user.id?'Du':'Inloggad'):m.inv?'Inbjuden: '+esc(m.inv):'Inte inbjuden';
+      return '<div class="acc"><span class="accp">'+av(m,32)+'<span><b>'+esc(m.name)+'</b><span class="small" style="display:block">'+st+'</span></span></span>'+(m.uid?'':'<form data-form="inv" data-id="'+m.id+'" class="addrow" style="margin:0"><input type="text" id="inv-'+m.id+'" inputmode="email" autocomplete="off" placeholder="Gmail-adress" value="'+esc(m.inv||'')+'" aria-label="E-post för '+esc(m.name)+'"><button class="btn" type="submit">Spara</button></form>')+'</div>';}).join('');
+    return card('Konto','Inloggad som '+esc(C.user&&C.user.email||'')+'. Familj, platser, lämna och hämta, egna händelser, mat, inköpslistan och inställningar synkas mellan alla som är inloggade. Hemvyns rutor, utseende och PIN gäller per enhet.',(C.status==='fel'?'<p class="small" style="color:var(--warn)">Senaste synken misslyckades: '+esc(C.lastErr||'')+'</p>':'')+'<div class="lb" style="font-weight:600;margin:6px 0">Vilka som kan logga in</div>'+rows+'<p class="small">Bjud in med Gmail-adress. Personen kommer in i familjen första gången hen loggar in. Google kräver också att adressen finns som testanvändare i Google Cloud.</p><button class="btn" data-act="logout">Logga ut</button>');};
   const SEC={
+    konto:['Konto',konto],
     lh:['Lämna och hämta',()=>card('Lämna och hämta','Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.',pl+'<button class="btn" data-act="padd">+ Lägg till plats</button>')],
     hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)],
     kal:['Kalendrar',()=>card('Kalendrar','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
@@ -543,15 +566,111 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
     pin:['PIN-lås',()=>card('PIN-lås','',(S.pin?'<p class="mut" style="margin-top:0">PIN är på. Familj och Inställningar kräver kod. Inköp, kalender och mat är alltid öppna.</p><button class="btn" data-act="pinoff">Stäng av PIN</button>':'<p class="mut" style="margin-top:0">Lås Familj och Inställningar så att barn och gäster inte ändrar av misstag.</p><form data-form="pin" class="addrow"><input type="text" id="pin-new" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 siffror" aria-label="Ny PIN-kod"><button class="btn p" type="submit">Slå på</button></form>'))],
     ipad:['iPad',()=>card('Sätt upp iPaden på väggen','','<ol class="tips"><li>Öppna appen i Safari och välj Dela → Lägg till på hemskärmen.</li><li>Inställningar → Skärm och ljusstyrka → Automatisk låsning: Aldrig.</li><li>Slå på Guidad åtkomst under Hjälpmedel för att låsa iPaden till appen.</li><li>Tryck Natt i toppen för klocka och mörk skärm på kvällen.</li></ol>')],
     om:['Om',()=>card('Om prototypen','','<p class="mut" style="margin-top:0">Händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button>')]};
-  const cur=SEC[S.setTab]?S.setTab:'lh';
+  if(C.on){SEC.om=['Om',()=>card('Om Lagistik','','<p class="mut" style="margin-top:0">Synkad med familjen via Supabase (EU). Google Kalender kopplas i nästa steg.</p>')];}
+  const cur=SEC[S.setTab]?S.setTab:(CLOUD&&C.state!=='in'?'konto':'lh');
   return '<div class="vh"><h1>Inställningar</h1>'+(S.pin?'<button class="btn" data-act="lock">Lås igen</button>':'')+'</div><nav class="snav" aria-label="Inställningar">'+Object.keys(SEC).map(k=>'<button data-act="stab" data-v="'+k+'" class="'+(k===cur?'on':'')+'"'+(k===cur?' aria-current="page"':'')+'>'+SEC[k][0]+'</button>').join('')+'</nav><div class="spane">'+SEC[cur][1]()+'</div>';};
+
+V.start=()=>{const ad=adults();const me0=ad[0];const nm=(C.user&&C.user.user_metadata&&(C.user.user_metadata.full_name||C.user.user_metadata.name)||'').split(' ')[0]||(me0?me0.name:'');
+  return '<div class="card onb"><h1>Välkommen till Lagistik</h1><p class="mut">Du är inloggad som <b>'+esc(C.user&&C.user.email||'')+'</b>. Nu skapar vi er familj. Namn, färger, förskolans schema och inställningar följer med från appen. Exempelhändelser, mat och inköpslistan börjar tomma.</p>'+
+  '<form data-form="onb"><div class="fld"><label for="o-name">Ditt namn</label><input type="text" id="o-name" value="'+esc(nm)+'" required></div>'+
+  (ad.length>1?'<div class="two"><div class="fld"><label for="o-p">Bjud in</label><select id="o-p">'+ad.slice(1).map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('')+'</select></div><div class="fld"><label for="o-mail">Gmail-adress</label><input type="text" id="o-mail" inputmode="email" autocomplete="off" placeholder="namn@gmail.com"></div></div><p class="small" style="margin-top:-6px">Personen kommer in i familjen automatiskt första gången hen loggar in med just den adressen. Kan lämnas tomt och göras senare.</p>':'')+
+  '<div class="acts" style="justify-content:flex-start"><button class="btn p" type="submit">Skapa vår familj</button><button class="btn g" type="button" data-act="logout">Logga ut</button></div></form></div>';};
 
 V.pin=()=>'<div class="pinw"><h1>Ange PIN</h1><p class="mut">För att öppna '+(ui.want==='familj'?'Familj':'Inställningar')+'</p><div class="pdots'+(ui.pinErr?' err':'')+'">'+[0,1,2,3].map(i=>'<i class="'+(i<ui.pinIn.length?'f':'')+'"></i>').join('')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button data-act="pk2" data-k="'+k+'">'+k+'</button>':'<span></span>').join('')+'</div></div>';
 
+
+/* ===== Moln: inloggning och synk med Supabase ===== */
+const SB_URL='https://mvxhwdthjtszgxmjjymx.supabase.co',SB_KEY='sb_publishable_m4w0-k-vGp5CofBYYdjgRw_NZ5KPIPG';
+const CLOUD=!!(window.supabase&&window.supabase.createClient)&&(/github\.io$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.__LAGISTIK_TEST);
+const C={sb:null,user:null,hid:null,on:false,state:CLOUD?'loading':'off',sent:{},timer:null,busy:false,again:false,status:'',ch:null,pending:false};
+const idCol=(t,list,from,to)=>({t:t,list:list,key:x=>x.id,oldKey:o=>o.id,conflict:'id',delq:(q,k)=>q.eq('id',k),from:from,to:to,
+  put:it=>{const L=list();const i=L.findIndex(x=>x.id===it.id);if(i>-1)L[i]=it;else L.unshift(it);},remove:k=>{const L=list();const i=L.findIndex(x=>x.id===k);if(i>-1)L.splice(i,1);}});
+const COLS=[
+  idCol('members',()=>S.members,r=>({id:r.id,name:r.name,color:r.color,av:r.avatar,icon:r.icon||'star',img:r.img_url||'',role:r.role,kid:!!r.is_kid,helper:!!r.is_helper,uid:r.user_id||null,inv:r.invite_email||null}),
+    m=>({id:m.id,household_id:C.hid,name:m.name,color:m.color,avatar:m.av,icon:m.icon||'star',img_url:m.img||null,role:m.role,is_kid:!!m.kid,is_helper:!!m.helper,sort:S.members.indexOf(m)})),
+  idCol('places',()=>S.places,r=>({id:r.id,name:r.name,kids:r.kid_ids||[],days:r.days||{}}),
+    p=>({id:p.id,household_id:C.hid,name:p.name,kid_ids:p.kids,days:p.days,sort:S.places.indexOf(p)})),
+  idCol('shop_items',()=>S.shop,r=>({id:r.id,name:r.name,cat:r.cat,done:!!r.done,doneAt:r.done_at||null}),
+    x=>({id:x.id,household_id:C.hid,name:x.name,cat:x.cat,done:!!x.done,done_at:x.done?(x.doneAt||null):null})),
+  Object.assign(idCol('events',()=>S.events,r=>({id:r.id,title:r.title,date:r.date,time:r.time||'',rep:r.rep||'n',who:r.who||[],l:r.drop_by==null?undefined:r.drop_by,h:r.pick_by==null?undefined:r.pick_by,ht:r.pick_time||'',src:''}),
+    e=>({id:e.id,household_id:C.hid,title:e.title,date:e.date,time:e.time||null,rep:e.rep||'n',who:e.who||[],drop_by:e.l===undefined?null:e.l,pick_by:e.h===undefined?null:e.h,pick_time:e.ht||null,source:null})),{list:()=>S.events.filter(e=>!e.src)}),
+  {t:'meals',list:()=>Object.keys(S.meals).filter(d=>S.meals[d]).map(d=>({date:d,dish:S.meals[d]})),key:m=>m.date,oldKey:o=>o.date,conflict:'household_id,date',delq:(q,k)=>q.eq('date',k),
+    from:r=>({date:r.date,dish:r.dish}),to:m=>({household_id:C.hid,date:m.date,dish:m.dish}),put:m=>{S.meals[m.date]=m.dish;},remove:k=>{delete S.meals[k];}},
+  {t:'job_overrides',list:()=>Object.keys(S.ovr).map(k=>{const i=k.lastIndexOf('|');return {job_key:k.slice(0,i),date:k.slice(i+1),data:S.ovr[k]};}),key:o=>o.job_key+'|'+o.date,oldKey:o=>o.job_key+'|'+o.date,conflict:'household_id,job_key,date',
+    delq:(q,k)=>{const i=k.lastIndexOf('|');return q.eq('job_key',k.slice(0,i)).eq('date',k.slice(i+1));},
+    from:r=>({job_key:r.job_key,date:r.date,data:r.data||{}}),to:o=>({household_id:C.hid,job_key:o.job_key,date:o.date,data:o.data}),put:o=>{S.ovr[o.job_key+'|'+o.date]=o.data;},remove:k=>{delete S.ovr[k];}}];
+const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals});
+function setStatus(s){C.status=s;const b=$('#cloudBtn');if(b)b.innerHTML=cloudBtnHtml();}
+function cloudSync(){if(!C.on||!C.hid)return;clearTimeout(C.timer);C.timer=setTimeout(doSync,300);}
+async function doSync(){if(!C.on)return;if(C.busy){C.again=true;return;}C.busy=true;let fail=null;
+  try{for(const col of COLS){const seen={};const ups=[];
+      col.list().forEach(it=>{const k=col.key(it);seen[k]=1;const row=col.to(it);const j=JSON.stringify(row);if(C.sent[col.t+':'+k]!==j)ups.push([k,row,j]);});
+      if(ups.length){const r=await C.sb.from(col.t).upsert(ups.map(u=>u[1]),{onConflict:col.conflict});if(r.error)throw r.error;ups.forEach(u=>{C.sent[col.t+':'+u[0]]=u[2];});}
+      const pre=col.t+':';const dels=Object.keys(C.sent).filter(sk=>sk.indexOf(pre)===0&&!seen[sk.slice(pre.length)]);
+      for(const sk of dels){const r=await col.delq(C.sb.from(col.t).delete().eq('household_id',C.hid),sk.slice(pre.length));if(r.error)throw r.error;delete C.sent[sk];}}
+    const sj=JSON.stringify(shared());if(C.sent.settings!==sj){const r=await C.sb.from('households').update({settings:shared()}).eq('id',C.hid);if(r.error)throw r.error;C.sent.settings=sj;}
+  }catch(e){fail=e;}
+  C.busy=false;
+  if(fail){C.lastErr=String(fail&&(fail.message||fail.details)||fail);setStatus('fel');clearTimeout(C.retry);C.retry=setTimeout(doSync,8000);if(window.console)console.warn('Lagistik synk:',fail);}
+  else setStatus('ok');
+  if(C.again){C.again=false;cloudSync();}}
+async function cloudLoad(){const hid=C.hid;const q=t=>C.sb.from(t).select('*').eq('household_id',hid);
+  const res=await Promise.all([C.sb.from('households').select('*').eq('id',hid).single(),q('members').order('sort'),q('places').order('sort'),q('shop_items').order('created_at',{ascending:false}),q('events').is('source',null),q('meals'),q('job_overrides')]);
+  for(const r of res){if(r.error)throw r.error;}
+  const st=res[0].data.settings||{};['cats','quick','favs','cals'].forEach(k=>{if(st[k])S[k]=st[k];});
+  S.members=res[1].data.map(COLS[0].from);S.places=res[2].data.map(COLS[1].from);S.shop=res[3].data.map(COLS[2].from);S.events=res[4].data.map(COLS[3].from);
+  S.meals={};res[5].data.forEach(r=>{S.meals[r.date]=r.dish;});S.ovr={};res[6].data.forEach(r=>{S.ovr[r.job_key+'|'+r.date]=r.data||{};});
+  C.sent={};COLS.forEach(col=>col.list().forEach(it=>{C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}));C.sent.settings=JSON.stringify(shared());
+  saveLocal();}
+function cloudSubscribe(){if(C.ch)C.sb.removeChannel(C.ch);const ch=C.sb.channel('hh-'+C.hid);
+  COLS.forEach(col=>{
+    ch.on('postgres_changes',{event:'INSERT',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
+    ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
+    ch.on('postgres_changes',{event:'DELETE',schema:'public',table:col.t},p=>{if(p.old&&p.old.household_id&&p.old.household_id!==C.hid)return;applyRemote(col,p.old,true);});});
+  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals'].forEach(k=>{if(st[k])S[k]=st[k];});C.sent.settings=JSON.stringify(shared());saveLocal();softRender();});
+  ch.subscribe();C.ch=ch;}
+function applyRemote(col,row,del){if(!row)return;if(del){const k=col.oldKey(row);if(k==null)return;col.remove(String(k));delete C.sent[col.t+':'+k];}
+  else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
+  saveLocal();softRender();}
+function softRender(){const a=document.activeElement;if(a&&$('#view').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){C.pending=true;return;}if($('#modal').classList.contains('on')){C.pending=true;return;}render();}
+document.addEventListener('focusout',()=>{if(C.pending)setTimeout(()=>{const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))&&!$('#modal').classList.contains('on')){C.pending=false;render();}},50);});
+window.addEventListener('online',()=>cloudSync());
+async function cloudAfterLogin(){C.state='loading';render();
+  const c=await C.sb.rpc('claim_invites');if(c.error)throw c.error;
+  const r=await C.sb.from('members').select('household_id,id').eq('user_id',C.user.id).limit(1);if(r.error)throw r.error;
+  if(r.data&&r.data.length){C.hid=r.data[0].household_id;C.on=true;await cloudLoad();cloudSubscribe();C.state='in';setStatus('ok');render();}
+  else{C.state='onboard';location.hash='hem';render();}}
+async function cloudInit(){if(!CLOUD){render();return;}
+  try{C.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+    const g=await C.sb.auth.getSession();const s=g.data&&g.data.session;
+    if(location.search.indexOf('code=')>-1&&history.replaceState)history.replaceState(null,'',location.pathname+location.hash);
+    if(s){C.user=s.user;await cloudAfterLogin();}else{C.state='out';render();}}
+  catch(e){C.state='err';C.err=String(e&&e.message||e);S.setTab='konto';render();toast('Inloggningen strulade: '+C.err,null);}}
+async function cloudLogin(){if(!C.sb)return;const r=await C.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(r.error)toast('Inloggningen misslyckades',null);}
+async function cloudLogout(){if(C.ch)C.sb.removeChannel(C.ch);await C.sb.auth.signOut();C.on=false;C.hid=null;C.user=null;C.state='out';C.sent={};render();}
+async function cloudCreateFamily(myName,partnerId,partnerEmail){
+  const me0=adults()[0]||S.members[0];const cr=await C.sb.rpc('create_household',{hname:'Familjen',my_name:myName,my_color:me0?me0.color:'#557089'});if(cr.error)throw cr.error;
+  C.hid=cr.data;const mine=await C.sb.from('members').select('id').eq('household_id',C.hid).eq('user_id',C.user.id).single();if(mine.error)throw mine.error;
+  const map={};S.members.forEach(m=>{map[m.id]=(me0&&m.id===me0.id)?mine.data.id:uuid();});const R=id=>map[id]!==undefined?map[id]:id;
+  S.members.forEach(m=>{m.id=map[m.id];});if(me0)me0.name=myName;
+  S.places.forEach(p=>{p.id=uuid();p.kids=p.kids.map(R);Object.keys(p.days).forEach(k=>{const d=p.days[k];d.l=R(d.l);d.h=R(d.h);});});
+  S.cals.forEach(c=>{c.id=uuid();c.who=(c.who||[]).map(R);});
+  S.events=[];S.meals={};S.shop=[];S.ovr={};
+  C.sent={['members:'+mine.data.id]:''};C.on=true;await doSync();
+  if(partnerEmail&&map[partnerId]){const u=await C.sb.from('members').update({invite_email:partnerEmail.trim().toLowerCase()}).eq('id',map[partnerId]);if(u.error)throw u.error;}
+  await cloudLoad();cloudSubscribe();C.state='in';setStatus('ok');render();}
+async function cloudInvite(id,email){const u=await C.sb.from('members').update({invite_email:email?email.trim().toLowerCase():null}).eq('id',id);if(u.error){toast('Kunde inte spara inbjudan',null);return;}const m=mem(id);if(m)m.inv=email?email.trim().toLowerCase():null;C.sent['members:'+id]=JSON.stringify(COLS[0].to(m));render();toast(email?'Inbjudan sparad':'Inbjudan borttagen',null);}
+function cloudBtnHtml(){if(!CLOUD)return '';
+  if(C.state==='out')return '<svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg><span>Logga in</span>';
+  if(C.state==='in'){const t=C.status==='fel'?'Ej synkat':'Synkat';return '<span class="sdot'+(C.status==='fel'?' bad':'')+'"></span><span>'+t+'</span>';}
+  return '<span class="sdot wait"></span><span>Ansluter</span>';}
+
 function render(){let v=(location.hash||'#hem').slice(1);if(v==='vecka'||v==='manad'){S.cal=v;v='kalender';}if(!V[v]||v==='pin')v='hem';
   let show=v;if((v==='familj'||v==='installningar')&&S.pin&&!ui.unlocked){ui.want=v;show='pin';}
+  if(C.state==='onboard')show='start';
+  const cb=$('#cloudBtn');if(cb){cb.style.display=CLOUD?'':'none';cb.innerHTML=cloudBtnHtml();}
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  const el=$('#view');el.className=v==='hem'?'fit':'';el.innerHTML=V[show]();header();
+  const el=$('#view');el.className=(v==='hem'&&show==='hem'&&!(CLOUD&&C.state==='out'))?'fit':'';el.innerHTML=V[show]();header();
   const jc=$('#jcar');if(jc){jc.scrollLeft=(ui.jsi||0)*jc.clientWidth;jc.addEventListener('scroll',()=>{const i=Math.round(jc.scrollLeft/Math.max(1,jc.clientWidth));if(i!==ui.jsi){ui.jsi=i;document.querySelectorAll('.jdots button').forEach((b,k)=>b.classList.toggle('on',k===i));}},{passive:true});}
   if(S.theme==='auto')document.documentElement.removeAttribute('data-app-theme');else document.documentElement.setAttribute('data-app-theme',S.theme);}
 const go=()=>{save();render();};
@@ -571,6 +690,9 @@ function addItem(n){n=n.trim();if(!n)return;const ex=S.shop.filter(x=>x.name.toL
 const A={
   go:t=>{location.hash=t.dataset.v;},
   cal:t=>{S.cal=t.dataset.v;go();},
+  login:()=>cloudLogin(),
+  logout:()=>{cloudLogout();},
+  cloudbtn:()=>{if(C.state==='out')cloudLogin();else{S.setTab='konto';location.hash='installningar';render();}},
   stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
   tcol:t=>{S.tiles[+t.dataset.i].col=+t.dataset.v;go();},
   tmove:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.tiles.length)return;const x=S.tiles[i];S.tiles[i]=S.tiles[j];S.tiles[j]=x;go();},
@@ -599,7 +721,7 @@ const A={
   pdel:t=>{const old=JSON.stringify(S.places);S.places=S.places.filter(p=>p.id!==t.dataset.id);go();toast('Platsen togs bort',()=>{S.places=JSON.parse(old);});},
   pkid:t=>{const p=S.places.filter(x=>x.id===t.dataset.id)[0];const i=p.kids.indexOf(t.dataset.m);if(i>-1)p.kids.splice(i,1);else p.kids.push(t.dataset.m);go();},
   hadd:()=>{S.members.push({id:uid(),name:'Ny hjälpare',color:COLORS[7],av:'init',icon:'heart',role:'view',kid:false,helper:true,img:''});go();},
-  tog:t=>{const x=S.shop.filter(y=>y.id===t.dataset.id)[0];if(x)x.done=!x.done;go();},
+  tog:t=>{const x=S.shop.filter(y=>y.id===t.dataset.id)[0];if(x){x.done=!x.done;x.doneAt=x.done?new Date().toISOString():null;}go();},
   clear:()=>{const old=S.shop.slice();S.shop=S.shop.filter(x=>!x.done);go();toast('Avbockade varor rensades',()=>{S.shop=old;});},
   undo:()=>{if(ui.undo){ui.undo();ui.undo=null;go();}$('#toast').classList.remove('on');},
   quick:t=>{addItem(t.dataset.n);go();},
@@ -617,11 +739,14 @@ const A={
   mico:t=>{mem(t.dataset.id).icon=t.dataset.v;go();},
   madd:()=>{const used=S.members.map(m=>m.color);const c=COLORS.filter(x=>used.indexOf(x)<0)[0]||COLORS[S.members.length%COLORS.length];S.members.push({id:uid(),name:'Ny person',color:c,av:'init',icon:'star',role:'view',kid:false,img:''});go();},
   mdel:t=>{if(S.members.length<2)return;const id=t.dataset.id;const old=JSON.stringify(S);S.members=S.members.filter(m=>m.id!==id);S.events.forEach(e=>{e.who=e.who.filter(w=>w!==id);});go();toast('Personen togs bort',()=>{S=JSON.parse(old);});},
-  reset:()=>{if(!ui.resetArm){ui.resetArm=true;render();return;}ui.resetArm=false;S=seed();go();}
+  reset:()=>{if(C.on)return;if(!ui.resetArm){ui.resetArm=true;render();return;}ui.resetArm=false;S=seed();go();}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;if(t.dataset.act==='mbg'&&e.target!==t)return;if(t.tagName==='LABEL')return;const f=A[t.dataset.act];if(f)f(t,e);});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.form;
   if(f==='shop'){const inp=e.target.querySelector('input');addItem(inp.value);const id=inp.id;go();const n=document.getElementById(id);if(n)n.focus();}
+  if(f==='onb'){const nm=$('#o-name').value.trim();if(!nm)return;const pid=$('#o-p')?$('#o-p').value:null;const pm=$('#o-mail')?$('#o-mail').value.trim():'';const b=e.target.querySelector('button[type=submit]');b.disabled=true;b.textContent='Skapar…';
+    cloudCreateFamily(nm,pid,pm).then(()=>{location.hash='hem';toast('Familjen är skapad',null);}).catch(err=>{b.disabled=false;b.textContent='Skapa vår familj';toast('Något gick fel: '+(err&&err.message||err),null);});return;}
+  if(f==='inv'){const id=e.target.dataset.id;cloudInvite(id,$('#inv-'+id).value);return;}
   if(f==='pin'){const v=$('#pin-new').value.trim();if(!/^[0-9]{4}$/.test(v)){toast('PIN ska vara 4 siffror',null);return;}S.pin=v;ui.unlocked=true;go();toast('PIN är på',null);}
   if(f==='cal'){const nm=$('#c-name').value.trim();const src=$('#c-src').value;S.cals.push({id:uid(),src:src,name:nm||src,url:$('#c-url').value.trim(),who:[]});go();}
   if(f==='ev'&&ui.edit){const ev0=S.events.filter(x=>x.id===ui.edit)[0];if(ev0&&ev0.src){ev0.l=$('#f-l').value;ev0.h=$('#f-h').value;ev0.ht=$('#f-ht').value;$('#modal').classList.remove('on');go();return;}}
@@ -644,6 +769,7 @@ window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');ren
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
+cloudInit();
 })();
 </script>
 </body>
