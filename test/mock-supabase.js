@@ -1,7 +1,7 @@
 (function(){
 window.supabase={createClient:function(){
  var DBK='mockdb';function db(){return JSON.parse(localStorage.getItem(DBK)||'{}');}function wdb(d){localStorage.setItem(DBK,JSON.stringify(d));}
- var users={jimmie:{id:'00000000-0000-4000-8000-000000000001',email:'jimmie@x.se',user_metadata:{full_name:'Jimmie Johansson'}},johanna:{id:'00000000-0000-4000-8000-000000000002',email:'johanna@x.se',user_metadata:{full_name:'Johanna S'}}};
+ var users={jimmie:{id:'00000000-0000-4000-8000-000000000001',email:'jimmie@x.se',user_metadata:{full_name:'Jimmie Johansson'}},johanna:{id:'00000000-0000-4000-8000-000000000002',email:'johanna@x.se',user_metadata:{full_name:'Johanna S'}},farmor:{id:'00000000-0000-4000-8000-000000000003',email:'farmor@x.se',user_metadata:{full_name:'Birgitta Johansson'}}};
  function sess(){var u=sessionStorage.getItem('mockuser');return u?{user:users[u]}:null;}
  var bc=new BroadcastChannel('mockrt');var L=[];
  bc.onmessage=function(e){var ev=e.data;L.forEach(function(l){if(l.table!==ev.table||l.event!==ev.type)return;if(l.filter){var p=l.filter.split('=eq.');var rec=ev.new||ev.old;if(String(rec[p[0]])!==p[1])return;}l.cb({new:ev.new,old:ev.old});});};
@@ -26,6 +26,8 @@ window.supabase={createClient:function(){
    if(name==='claim_invites'){var n=0;d.members.forEach(function(m){if(!m.user_id&&m.invite_email&&m.invite_email.toLowerCase()===s.user.email.toLowerCase()){m.user_id=s.user.id;m.invite_email=null;n++;}});wdb(d);res({data:n,error:null});}
    else if(name==='create_household'){var hid=crypto.randomUUID();d.households.push({id:hid,name:a.hname,settings:{}});d.members.push({id:crypto.randomUUID(),household_id:hid,user_id:s.user.id,invite_email:null,name:a.my_name,color:a.my_color,avatar:'init',icon:'star',role:'edit',is_kid:false,is_helper:false,sort:0});wdb(d);res({data:hid,error:null});}
    else if(name==='google_status'&&window.__mockV3){var gl=(d.google_link||[])[0];res({data:gl?[{connected:true,calendar_id:gl.calendar_id,calendar_name:gl.calendar_name,last_sync:gl.last_sync,last_error:null,connected_by:'Jimmie'}]:[],error:null});}
+   else if(name==='claim_helper_invites'&&window.__mockV4){var n2=0;(d.helper_links=d.helper_links||[]).forEach(function(l){if(!l.user_id&&l.invite_email&&l.invite_email.toLowerCase()===s.user.email.toLowerCase()){l.user_id=s.user.id;l.invite_email=null;n2++;}});wdb(d);res({data:n2,error:null});}
+   else if(name==='my_helping'&&window.__mockV4){var out=(d.helper_links||[]).filter(function(l){return l.user_id===s.user.id;}).map(function(l){var h=(d.households||[]).filter(function(x){return x.id===l.household_id;})[0]||{};var m=(d.members||[]).filter(function(x){return x.id===l.member_id;})[0]||{};return {household_id:l.household_id,member_id:l.member_id,family:h.name,helper_name:m.name};});res({data:out,error:null});}
    else res({data:null,error:{message:'okänd rpc'}});},5);});},
   functions:{invoke:function(fn,o){return new Promise(function(res){setTimeout(function(){var d=db();var b=o.body;window.__invokes=(window.__invokes||[]).concat([b.action]);
    var hid=(d.households[0]||{}).id;

@@ -25,9 +25,9 @@ d=F.dueFor(sub,items,new Set(['a','d']),now).map(x=>x.key).join(',');T(d==='','I
 d=F.dueFor({member_id:'J',prefs:{job:false,morning:false}},items,new Set(),now).length;T(d===0,'Avstängda typer skickas inte');
 d=F.dueFor({member_id:'J',prefs:{lead:60}},items,new Set(),now).map(x=>x.key).join(',');T(d==='a,b,d','Egen tid innan (60 min) fungerar ('+d+')');
 // 5. Funktionen med låtsasdatabas
-const D={members:[{id:'J',household_id:'H',user_id:'uJ',role:'edit',name:'Jimmie'},{id:'K',household_id:'H',user_id:'uK',role:'edit',name:'Johanna'},{id:'X',household_id:'H2',user_id:'uX',role:'edit'}],push_subs:[],push_queue:[],push_sent:[],push_vapid:[]};let n=0;
+const D={helper_links:[],members:[{id:'J',household_id:'H',user_id:'uJ',role:'edit',name:'Jimmie'},{id:'K',household_id:'H',user_id:'uK',role:'edit',name:'Johanna'},{id:'X',household_id:'H2',user_id:'uX',role:'edit'}],push_subs:[],push_queue:[],push_sent:[],push_vapid:[]};let n=0;
 class Q{constructor(t){this.t=t;this.f=[];this.op='select';}
- select(){return this} eq(c,v){this.f.push(r=>String(r[c])===String(v));return this} gte(c,v){this.f.push(r=>String(r[c])>=String(v));return this} lt(c,v){this.f.push(r=>String(r[c])<String(v));return this} limit(n){this.lim=n;return this}
+ select(){return this} in(c,v){this.f.push(r=>v.map(String).includes(String(r[c])));return this} not(c,op,v){this.f.push(r=>(r[c]??null)!==null);return this} eq(c,v){this.f.push(r=>String(r[c])===String(v));return this} gte(c,v){this.f.push(r=>String(r[c])>=String(v));return this} lt(c,v){this.f.push(r=>String(r[c])<String(v));return this} limit(n){this.lim=n;return this}
  upsert(rows,o){this.op='upsert';this.rows=[].concat(rows);this.conf=o.onConflict.split(',');return this} insert(r){this.op='insert';this.rows=[].concat(r);return this}
  update(p){this.op='update';this.p=p;return this} delete(){this.op='delete';return this} then(res){res(this.run())}
  run(){const T=D[this.t];const m=r=>this.f.every(fn=>fn(r));
@@ -36,7 +36,7 @@ class Q{constructor(t){this.t=t;this.f=[];this.op='select';}
   if(this.op==='delete'){D[this.t]=T.filter(r=>!m(r));return {data:null,error:null}}
   if(this.op==='insert'){T.push(...this.rows.map(r=>({...r,sent_at:r.sent_at||new Date().toISOString()})));return {data:null,error:null}}
   this.rows.forEach(row=>{const i=T.findIndex(r=>this.conf.every(c=>String(r[c])===String(row[c])));if(i>-1)Object.assign(T[i],row);else T.push({id:'s'+(++n),...row});});return {data:null,error:null}}}
-const db={from:t=>new Q(t),auth:{getUser:async tok=>({data:{user:{tokJ:{id:'uJ'},tokK:{id:'uK'}}[tok]||null}})}};
+const db={from:t=>new Q(t),auth:{getUser:async tok=>({data:{user:{tokJ:{id:'uJ'},tokK:{id:'uK'},tokF:{id:'uF'},tokN:{id:'uN'}}[tok]||null}})}};
 const pushes=[];const fetchM=async(url,o)=>{pushes.push({url,o});return {status:url.includes('gone')?410:201};};
 const call=async(tok,b,extra={})=>{const r=await F.handle(new Request('http://x',{method:'POST',headers:{authorization:'Bearer '+tok,...(extra.h||{})},body:JSON.stringify(b)}),{db,fetch:fetchM,now:extra.now});return {s:r.status,j:await r.json()};};
 let r=await call('nej',{action:'key'});T(r.s===401,'Utan inloggning nekas');
@@ -59,4 +59,20 @@ r=await cron(Date.parse('2026-12-08T06:17:00Z'));T(r.sent===0&&pushes.length===p
 T(!D.push_queue.find(x=>x.key==='gammal'),'Gamla köposter städas bort');
 D.push_subs[0].endpoint='https://web.push.apple.com/gone';D.push_queue.push({household_id:'H',key:'ny',member_id:'J',kind:'job',day:'2026-12-08',at:'2026-12-08T06:40:00Z',title:'x',body:''});
 await cron(Date.parse('2026-12-08T06:20:00Z'));T(D.push_subs.length===1,'Telefon som tagit bort appen rensas automatiskt');
+
+// 6. Hjälpare (Farmor) i två familjer
+D.members.push({id:'F',household_id:'H',user_id:null,role:'view',name:'Farmor'},{id:'F2',household_id:'H2',user_id:null,role:'view',name:'Mamma'});
+D.helper_links.push({household_id:'H',member_id:'F',user_id:'uF'},{household_id:'H2',member_id:'F2',user_id:'uF'});
+r=await call('tokN',{action:'key'});T(r.s===403,'Någon utan familj och utan hjälparuppdrag nekas');
+r=await call('tokF',{action:'subscribe',sub:{endpoint:'https://web.push.apple.com/F1',keys:{p256dh:ua.pub,auth:ua.auth}}});T(r.j.ok&&D.push_subs.find(x=>x.endpoint.endsWith('/F1')).household_id===null,'Farmor kan slå på aviseringar utan egen familj');
+r=await call('tokF',{action:'notify',to:['J'],title:'x',body:'y'});T(r.s===403,'Farmor kan inte skicka ändringsaviseringar');
+D.push_queue.push({household_id:'H',key:'h|fsk|2026-12-08|F|16:15',member_id:'F',kind:'job',day:'2026-12-08',at:'2026-12-08T15:15:00Z',title:'Du hämtar Vilma och Valter kl 16:15',body:'Förskolan · Familjen Johansson'},
+ {household_id:'H2',key:'h|dag|2026-12-08|F2|16:30',member_id:'F2',kind:'job',day:'2026-12-08',at:'2026-12-08T15:30:00Z',title:'Du hämtar Kalle kl 16:30',body:'Dagis · Brorsans familj'},
+ {household_id:'H',key:'h|fsk|2026-12-08|K|17:00',member_id:'K',kind:'job',day:'2026-12-08',at:'2026-12-08T15:20:00Z',title:'Johannas',body:''});
+let pf=pushes.length;r=await cron(Date.parse('2026-12-08T15:05:00Z'));
+const fp=pushes.slice(pf).filter(x=>x.url.endsWith('/F1')).length;T(fp===2,'Farmor får påminnelser från båda familjerna ('+fp+')');
+pf=pushes.length;await cron(Date.parse('2026-12-08T15:06:00Z'));T(pushes.slice(pf).filter(x=>x.url.endsWith('/F1')).length===0,'Farmor får inget dubbelt');
+pf=pushes.length;r=await call('tokJ',{action:'notify',to:['F'],msgs:{F:{title:'Jimmie (Familjen Johansson) ändrade',body:'Du hämtar Vilma idag kl 16:15'}}});
+T(r.j.sent===1&&pushes.at(-1).url.endsWith('/F1'),'Farmor får ändringsavisering när hon sätts på en hämtning');
+pf=pushes.length;r=await call('tokK',{action:'notify',to:['F2'],title:'x',body:'y'});T(r.j.sent===0,'En familj kan inte skicka till en annan familjs hjälpare');
 console.log(`\n${ok} OK, ${bad} FEL`);

@@ -96,10 +96,11 @@ export function local(now) {
 const prefsOf = (s) => ({ ...DEF, ...(s.prefs || {}) });
 
 // Vilka köposter ska skickas till en viss telefon nu?
-export function dueFor(sub, items, sentKeys, now) {
+export function dueFor(sub, items, sentKeys, now, ids) {
   const p = prefsOf(sub), L = local(now), out = [];
+  const mine = ids || new Set([sub.member_id]);
   for (const it of items) {
-    if (it.member_id !== sub.member_id || sentKeys.has(it.key)) continue;
+    if (!mine.has(it.member_id) || sentKeys.has(it.key)) continue;
     if (it.kind === "morning") {
       if (p.morning && it.day === L.day && L.hm >= (p.mt || "06:45") && L.hm < "11:00") out.push(it);
     } else if ((it.kind === "job" && p.job) || (it.kind === "event" && p.event)) {
@@ -151,20 +152,30 @@ export async function handle(req, deps = {}) {
       const L = local(now);
       const from = local(now - 864e5).day;
       let sent = 0;
-      const byHouse = {};
-      for (const s of subs) (byHouse[s.household_id] = byHouse[s.household_id] || []).push(s);
-      for (const hid of Object.keys(byHouse)) {
-        const { data: items } = await db.from("push_queue").select("*").eq("household_id", hid).gte("day", from);
-        if (!items || !items.length) continue;
-        for (const s of byHouse[hid]) {
-          const { data: done } = await db.from("push_sent").select("key").eq("sub_id", s.id);
-          const keys = new Set((done || []).map((x) => x.key));
-          for (const it of dueFor(s, items, keys, now)) {
-            await db.from("push_sent").insert({ sub_id: s.id, key: it.key });
-            const r = await deliver(db, f, vapid, s, { title: clip(it.title, 120), body: clip(it.body, 600), tag: it.key.slice(0, 60), kind: it.kind });
-            if (r === "ok") sent++;
-            if (r === "borta") break;
-          }
+      const { data: links } = await db.from("helper_links").select("household_id, member_id, user_id").not("user_id", "is", null);
+      const cache = {};
+      const itemsFor = async (hid) => {
+        if (!cache[hid]) { const { data } = await db.from("push_queue").select("*").eq("household_id", hid).gte("day", from); cache[hid] = data || []; }
+        return cache[hid];
+      };
+      for (const s of subs) {
+        const ids = new Set(), hh = new Set();
+        if (s.member_id && s.household_id) { ids.add(s.member_id); hh.add(s.household_id); }
+        for (const l of links || []) if (l.user_id === s.user_id) { ids.add(l.member_id); hh.add(l.household_id); }
+        if (!ids.size) continue;
+        let items = [];
+        for (const hid of hh) items = items.concat(await itemsFor(hid));
+        if (!items.length) continue;
+        const { data: done } = await db.from("push_sent").select("key").eq("sub_id", s.id);
+        const keys = new Set((done || []).map((x) => x.key));
+        for (const it of dueFor(s, items, keys, now, ids)) {
+          const k = it.household_id ? it.household_id.slice(0, 8) + "|" + it.key : it.key;
+          if (keys.has(k)) continue;
+          keys.add(k);
+          await db.from("push_sent").insert({ sub_id: s.id, key: k });
+          const r = await deliver(db, f, vapid, s, { title: clip(it.title, 120), body: clip(it.body, 600), tag: it.key.slice(0, 60), kind: it.kind });
+          if (r === "ok") sent++;
+          if (r === "borta") break;
         }
       }
       // Städa: gamla köposter och gammal logg
@@ -179,8 +190,12 @@ export async function handle(req, deps = {}) {
     const user = u && u.user; if (!user) return json({ error: "Inte inloggad" }, 401);
     const { data: me, error: me_err } = await db.from("members").select("id, household_id, role, name").eq("user_id", user.id).limit(1);
     if (me_err) throw me_err;
-    if (!me || !me.length) return json({ error: "Ingen familj" }, 403);
-    const hid = me[0].household_id, mid = me[0].id;
+    let hid = null, mid = null;
+    if (me && me.length) { hid = me[0].household_id; mid = me[0].id; }
+    else {
+      const { data: hl } = await db.from("helper_links").select("member_id").eq("user_id", user.id).limit(1);
+      if (!hl || !hl.length) return json({ error: "Ingen familj" }, 403);
+    }
 
     if (action === "key") { const v = await getVapid(db); return json({ key: v.public_key }); }
 
@@ -214,18 +229,26 @@ export async function handle(req, deps = {}) {
       return json({ ok: res.includes("ok"), result: res });
     }
     if (action === "notify") {
-      if (me[0].role !== "edit") return json({ error: "Bara den som får ändra kan skicka" }, 403);
+      if (!mid || me[0].role !== "edit") return json({ error: "Bara den som får ändra kan skicka" }, 403);
       const to = Array.isArray(body.to) ? body.to.slice(0, 20).map(String) : [];
       if (!to.length) return json({ ok: true, sent: 0 });
       const { data: fam } = await db.from("members").select("id").eq("household_id", hid);
       const ok = new Set((fam || []).map((m) => m.id));
-      const { data: subs } = await db.from("push_subs").select("*").eq("household_id", hid);
+      const { data: own } = await db.from("push_subs").select("*").eq("household_id", hid);
+      const { data: hl } = await db.from("helper_links").select("member_id, user_id").eq("household_id", hid);
+      const helperOf = {};
+      for (const l of hl || []) if (l.user_id && to.includes(l.member_id) && ok.has(l.member_id)) helperOf[l.user_id] = l.member_id;
+      const hu = Object.keys(helperOf);
+      const { data: hsubs } = hu.length ? await db.from("push_subs").select("*").in("user_id", hu) : { data: [] };
+      const seen = new Set(), cand = [];
+      for (const s of (own || []).concat(hsubs || [])) { if (!seen.has(s.id)) { seen.add(s.id); cand.push(s); } }
       const vapid = await getVapid(db);
       let sent = 0;
-      for (const s of subs || []) {
-        if (s.user_id === user.id || !ok.has(s.member_id) || !to.includes(s.member_id)) continue;
-        if (!prefsOf(s).change) continue;
-        const msgs = (body.msgs && body.msgs[s.member_id]) || null;
+      for (const s of cand) {
+        if (s.user_id === user.id || !prefsOf(s).change) continue;
+        const target = (s.household_id === hid && ok.has(s.member_id) && to.includes(s.member_id)) ? s.member_id : helperOf[s.user_id];
+        if (!target) continue;
+        const msgs = (body.msgs && body.msgs[target]) || null;
         const title = clip(msgs ? msgs.title : body.title, 120), text = clip(msgs ? msgs.body : body.body, 600);
         if (!title) continue;
         if ((await deliver(db, f, vapid, s, { title, body: text, tag: "change-" + Date.now(), kind: "change" })) === "ok") sent++;
