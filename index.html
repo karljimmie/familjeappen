@@ -754,7 +754,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.7';
+const APPV='7.8';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -849,7 +849,9 @@ const holRed=s=>{const h=hol(s);return h&&h.red?' red':'';};
 
 function toToday(){const v=(location.hash||'#hem').slice(1);if(v!=='kalender'&&v!=='vecka')return;
   requestAnimationFrame(()=>{const t=document.querySelector('.wk .col.today');if(!t)return;const m=document.querySelector('main'),w=document.getElementById('view');
-    const sc=m.scrollHeight>m.clientHeight+2?m:w;const d=t.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;if(d>40)sc.scrollTop+=d;});}
+    const sc=m.scrollHeight>m.clientHeight+2?m:w;const d=t.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;if(d<=40)return;
+    const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;const to=sc.scrollTop+d;
+    if(calm){sc.scrollTop=to;return;}setTimeout(()=>{try{sc.scrollTo({top:to,behavior:'smooth'});}catch(e){sc.scrollTop=to;}},350);});}
 function toTop(smooth){['main','#view'].forEach(q=>{const el=document.querySelector(q);if(!el)return;try{el.scrollTo({top:0,behavior:smooth?'smooth':'auto'});}catch(e){el.scrollTop=0;}});}
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
