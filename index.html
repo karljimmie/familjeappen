@@ -266,6 +266,8 @@ body.mopen main,body.mopen #view,body.mopen #gate{overflow:hidden!important}
 .hnote{margin-top:6px;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 9px;overflow-wrap:break-word}
 .hfoot{display:flex;gap:8px;justify-content:center}
 .jnote{margin-top:8px;font-size:14px;color:var(--mut);background:var(--soft);border-radius:10px;padding:6px 10px;overflow-wrap:break-word}
+.sheet .two.tt2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.row .t .te{display:block;font-size:13px;font-weight:500;color:var(--mut);letter-spacing:0}
 #upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-160%);z-index:70;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:15px;transition:transform .3s;max-width:calc(100vw - 24px)}
 #upd.on{transform:translate(-50%,0)}
 #upd span{flex:1;min-width:0;line-height:1.3}#upd .btn{flex:none;white-space:nowrap}
@@ -537,7 +539,7 @@ function dropCard(){const n=new Date();const off=ui.jd||0;const d=addD(n,off);co
   return '<div class="card"><h2>Lämna och hämta'+nav+'</h2>'+(js.length?'<div class="jcar" id="jcar">'+js.map(j=>'<div class="jslide">'+jobBlock(j)+'</div>').join('')+'</div>'+dots:'<div class="empty">Inget att lämna eller hämta.</div>')+'<div class="small" style="margin-top:8px">'+(js.length>1?'Svajpa för nästa. ':'')+'Tryck på en person för att byta.</div></div>';}
 
 function agenda(s){const list=evs(s);if(!list.length)return '<div class="empty">Inget inplanerat. Skönt!</div>';
-  return '<div class="ag">'+list.map(e=>'<button class="row" data-act="ev" data-id="'+e.id+'"><span class="t">'+(e.time||'Heldag')+'</span><span><span class="ti">'+esc(e.title)+'</span>'+(e.src?'<span class="src">'+esc(e.src)+'</span>':'')+'</span><span class="avs">'+who(e).map(m=>av(m,28)).join('')+'</span></button>').join('')+'</div>';}
+  return '<div class="ag">'+list.map(e=>'<button class="row" data-act="ev" data-id="'+e.id+'"><span class="t">'+(e.time||'Heldag')+(e.time&&e.et?'<small class="te">–'+e.et+'</small>':'')+'</span><span><span class="ti">'+esc(e.title)+'</span>'+(e.src?'<span class="src">'+esc(e.src)+'</span>':'')+'</span><span class="avs">'+who(e).map(m=>av(m,28)).join('')+'</span></button>').join('')+'</div>';}
 
 function shopList(compact){const open=S.shop.filter(x=>!x.done);const done=S.shop.filter(x=>x.done);let h='';
   S.cats.forEach(c=>{const its=open.filter(x=>x.cat===c);if(!its.length)return;h+='<div class="cat">'+esc(c)+'</div>'+its.map(x=>'<button class="item" data-act="tog" data-id="'+x.id+'"><span class="box"></span>'+esc(x.name)+'</button>').join('');});
@@ -652,7 +654,7 @@ function morningText(s,id){const L=[];const nm=x=>{if(x===id)return 'Du';const m
   jobs(s).forEach(j=>{if(j.off)return;const kt=nameList(j.kids)||j.name;
     if(j.l&&j.l!=='-'&&mem(j.l))L.push(nm(j.l)+' lämnar '+kt+(j.lt?' '+j.lt:''));
     if(j.h&&j.h!=='-'&&mem(j.h))L.push(nm(j.h)+' hämtar '+kt+(j.ht?' '+j.ht:''));});
-  evs(s).forEach(e=>{L.push((e.time||'Heldag')+' '+e.title);});
+  evs(s).forEach(e=>{L.push((e.time?e.time+(e.et?'–'+e.et:''):'Heldag')+' '+e.title);});
   const w=wxDay(s);if(w){const t=wxTips(s);L.push(w.max+'° '+(WXT[w.sym]||'').toLowerCase()+(t.length?' · '+t.join(', '):''));}
   return L.slice(0,9).join('\n')||'Inget särskilt inplanerat. Ha en fin dag!';}
 function pushItems(){const out=[];const now=Date.now();const ad=adults();
@@ -719,7 +721,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.1';
+const APPV='7.2';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -1037,7 +1039,7 @@ const go=()=>{save();if(pickOpen()){C.pending=true;}else render();pushTouch();};
 function openEv(id,date){const e=id?S.events.filter(x=>x.id===id)[0]:null;ui.edit=e?e.id:null;
   ui.pick=e?e.who.slice():(adults()[0]?[adults()[0].id]:[]);const ro=e&&e.src;const dis=ro?' disabled':'';
   $('#sheet').innerHTML='<h3>'+(e?(ro?esc(e.title):'Ändra händelse'):'Ny händelse')+'</h3>'+(ro?'<div class="ro">Från '+esc(e.src)+'. Själva händelsen ändras där den kommer ifrån, men lämna och hämta kan du sätta här.</div>':'')+
-  '<form data-form="ev"><div class="fld"><label for="f-t">Vad</label><input type="text" id="f-t" required value="'+esc(e?e.title:'')+'" placeholder="T.ex. Simskola"'+dis+'></div><div class="two"><div class="fld"><label for="f-d">Datum</label><input type="date" id="f-d" value="'+(e?e.date:(date||ds(new Date())))+'"'+dis+'></div><div class="fld"><label for="f-tm">Tid</label><input type="time" id="f-tm" value="'+(e?e.time:'')+'"'+dis+'></div></div>'+
+  '<form data-form="ev"><div class="fld"><label for="f-t">Vad</label><input type="text" id="f-t" required value="'+esc(e?e.title:'')+'" placeholder="T.ex. Simskola"'+dis+'></div><div class="fld"><label for="f-d">Datum</label><input type="date" id="f-d" value="'+(e?e.date:(date||ds(new Date())))+'"'+dis+'></div><div class="two tt2"><div class="fld"><label for="f-tm">Från</label><input type="time" id="f-tm" value="'+(e?e.time:'')+'"'+dis+'></div><div class="fld"><label for="f-et">Till</label><input type="time" id="f-et" value="'+(e?(e.et||''):'')+'"'+dis+'></div></div><p class="small" style="margin:-4px 0 10px">Lämna tiderna tomma för en heldagshändelse.</p>'+
   '<div class="fld"><span class="lb">Vem</span><div class="pick" id="pick">'+pickHtml(ro)+'</div></div><div class="fld"><label for="f-r">Upprepa</label><select id="f-r"'+(e&&e.rid?' disabled':dis)+'><option value="n">Upprepas inte</option><option value="w">Varje vecka</option><option value="2w">Varannan vecka</option></select>'+(e&&e.rid?'<span class="small">Ingår i en serie i Google Kalender. Ändringar här gäller bara det här tillfället.</span>':'')+'</div>'+
   '<div class="lhbox"><div class="lb">Lämna och hämta</div><div class="two"><div class="fld"><label for="f-l">Skjutsar dit</label><select id="f-l">'+personOpts(e&&e.l!==undefined?e.l:'-')+'</select></div><div class="fld"><label for="f-h">Hämtar</label><select id="f-h">'+personOpts(e&&e.h!==undefined?e.h:'-')+'</select></div></div><div class="fld" style="max-width:50%"><label for="f-ht">Hämtas kl.</label><input type="time" id="f-ht" value="'+esc(e&&e.ht||'')+'"></div></div>'+
   '<div class="acts">'+(e&&!ro?'<button type="button" class="btn g del" data-act="evdel">Ta bort</button>':'')+'<button type="button" class="btn" data-act="mclose">Avbryt</button><button type="submit" class="btn p">Spara</button></div></form>';
@@ -1127,10 +1129,12 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
   if(f==='cal'){const nm=$('#c-name').value.trim();const src=$('#c-src').value;S.cals.push({id:uid(),src:src,name:nm||src,url:$('#c-url').value.trim(),who:[]});go();}
   if(f==='ev'&&ui.edit){const ev0=S.events.filter(x=>x.id===ui.edit)[0];if(ev0&&ev0.src){ev0.l=$('#f-l').value;ev0.h=$('#f-h').value;ev0.ht=$('#f-ht').value;$('#modal').classList.remove('on');go();return;}}
   if(f==='job'){const k=ui.job;const o={off:$('#j-off').checked,l:$('#j-l').value,lt:$('#j-lt').value,h:$('#j-h').value,ht:$('#j-ht').value};const nt=$('#j-note')?$('#j-note').value.trim():'';if(nt)o.note=nt;S.ovr[k]=o;$('#modal').classList.remove('on');go();return;}
-  if(f==='ev'){const title=$('#f-t').value.trim();if(!title)return;const data={title:title,date:$('#f-d').value||ds(new Date()),time:$('#f-tm').value,rep:$('#f-r').disabled?'n':$('#f-r').value,who:ui.pick.slice(),l:$('#f-l').value,h:$('#f-h').value,ht:$('#f-ht').value};
+  if(f==='ev'){const title=$('#f-t').value.trim();if(!title)return;const tm0=$('#f-tm').value,et0=tm0?$('#f-et').value:'';if(et0&&et0<=tm0){toast('Sluttiden behöver vara efter starttiden',null);return;}
+    const data={title:title,date:$('#f-d').value||ds(new Date()),time:tm0,et:et0,rep:$('#f-r').disabled?'n':$('#f-r').value,who:ui.pick.slice(),l:$('#f-l').value,h:$('#f-h').value,ht:$('#f-ht').value};
     if(ui.edit){const ev=S.events.filter(x=>x.id===ui.edit)[0];Object.keys(data).forEach(k=>{ev[k]=data[k];});}else{data.id=uid();data.src='';S.events.push(data);}
     $('#modal').classList.remove('on');go();}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='sadd'&&$('#hint'))$('#hint').textContent=t.value.trim()?'Hamnar under: '+guess(t.value):'Hamnar automatiskt i rätt avdelning.';});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='f-tm'){const et=$('#f-et');if(et&&t.value&&(!et.value||et.value<=t.value)){const q=t.value.split(':').map(Number);const hh=Math.min(23,q[0]+1);et.value=pad(hh)+':'+(q[0]>=23?'59':pad(q[1]));}if(et&&!t.value)et.value='';}
+  if(t.id==='sadd'&&$('#hint'))$('#hint').textContent=t.value.trim()?'Hamnar under: '+guess(t.value):'Hamnar automatiskt i rätt avdelning.';});
 document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dataset.ch;if(!k)return;
   if(k==='meal'){S.meals[t.dataset.date]=t.value.trim();save();return;}
   if(k==='pp'){P.prefs[t.dataset.k]=t.checked;pushPrefs();return;}
