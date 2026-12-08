@@ -67,8 +67,11 @@ input[type=time]{padding:0 10px}input[type=time]::-webkit-calendar-picker-indica
 .rail{position:fixed;z-index:20;left:0;right:0;bottom:0;flex-direction:row;justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line)}
 .brand{display:none}
 .nav{width:auto;flex:1;min-height:54px;font-size:11px}
-main{padding:14px 14px 96px}
+main{padding:14px 14px 0}
+#view,#view.fit{flex:none;min-height:auto;height:auto;overflow:visible;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 }
+@supports (height:100dvh){html,body,.app{height:100dvh}}
 </style>
 </head>
 <body>
@@ -701,7 +704,7 @@ function avisCard(card){const intro='Påminnelser om lämning och hämtning, hä
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='6.4';
+const APPV='6.5';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
