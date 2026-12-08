@@ -23,7 +23,7 @@ with sync_playwright() as p:
   ok(A.locator('#cloudBtn').inner_text().strip()=='Synkat','A: status Synkat')
   ok(A.locator('#gate.on').count()==0,'A: inloggningsskärmen borta efter att familjen skapats')
   db=json.loads(A.evaluate("localStorage.getItem('mockdb')"));ok(db['households'][0]['name']=='Team J','DB: familjen heter Team J')
-  A.fill('#qadd','Mjölk');A.press('#qadd','Enter');A.wait_for_timeout(800)
+  A.goto(URL+'#inkop');A.wait_for_timeout(300);A.fill('#sadd','Mjölk');A.press('#sadd','Enter');A.wait_for_timeout(800)
   db=json.loads(A.evaluate("localStorage.getItem('mockdb')"));ok(any(x['name']=='Mjölk' for x in db.get('shop_items',[])),'DB: Mjölk sparad')
   B=ctx.new_page();B.on('pageerror',lambda e:errs.append('B '+str(e)));B.add_init_script("window.__mockLoginAs='johanna';")
   B.goto(URL);B.wait_for_timeout(400);B.click('.gbtn');B.wait_for_timeout(1200)

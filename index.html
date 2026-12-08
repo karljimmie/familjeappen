@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#EEE6DA">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20180%22%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20rx%3D%2240%22%20fill%3D%22%23EEE6DA%22/%3E%3Cpolyline%20points%3D%2240%2C150%2040%2C90%2090%2C40%20140%2C90%20140%2C150%2040%2C150%22%20fill%3D%22none%22%20stroke%3D%22%237A4E31%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2240%22%20r%3D%2215%22%20fill%3D%22%23B8643E%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2290%22%20r%3D%2215%22%20fill%3D%22%23557089%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2290%22%20r%3D%2215%22%20fill%3D%22%236E7A45%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22150%22%20r%3D%2215%22%20fill%3D%22%23C2953A%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%22150%22%20r%3D%2215%22%20fill%3D%22%238A6A4F%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Lagistik</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -305,6 +306,8 @@ main{overflow:hidden}
 .mi{position:relative;display:block}.mi input{width:100%;padding-right:44px}
 .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .mx:hover,.mx:active{background:var(--soft);color:var(--ink)}
+.pps{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.ppr{align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.ppr:first-child{border-top:0}.ppr input{margin-top:4px}
+.pbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .mclrall{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--line)}
 .mrow .dl{font-weight:600}
 .mrow.today .dl{color:var(--acc)}
@@ -559,14 +562,7 @@ function wxDay(s){const P=wxPts();if(!P)return null;const pts=P.filter(p=>ds(new
   const dist=p=>Math.abs(new Date(p.t).getHours()-13);let best=pts[0];pts.forEach(p=>{if(dist(p)<dist(best))best=p;});
   return {max:Math.round(mx),min:Math.round(mn),pr:Math.round(pr*10)/10,sym:best.sym};}
 function wxNow(){const P=wxPts();if(!P)return null;const n=Date.now();let best=null;P.forEach(p=>{if(!best||Math.abs(p.t-n)<Math.abs(best.t-n))best=p;});return best&&Math.abs(best.t-n)<3*3600000?best:null;}
-function wxTip(){const P=wxPts();if(!P)return '';const now=new Date();let base=now,lbl='idag';if(now.getHours()>=17){base=addD(now,1);lbl='i morgon';}
-  const s=ds(base);const pts=P.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=17;});if(!pts.length)return '';
-  let mn=99,wind=0;pts.forEach(p=>{if(p.temp<mn)mn=p.temp;if((p.wind||0)>wind)wind=p.wind||0;});
-  const wet=pts.filter(p=>(p.pr||0)>=0.2);const snow=wet.some(p=>wxFr(p)>=0.5),rain=wet.some(p=>wxFr(p)<0.5);const t=[];
-  if(snow&&mn<=1)t.push('Snöställ');else if(rain||snow)t.push('Regnkläder');
-  if(mn<=0)t.push('Vantar och mössa');else if(mn<=6)t.push('Varm jacka');
-  if(wind>=10)t.push('Blåsigt');
-  if(!t.length)t.push(mn>=15?'Lätta kläder':'Vanliga kläder');
+function wxTip(){const now=new Date();let base=now,lbl='idag';if(now.getHours()>=17){base=addD(now,1);lbl='i morgon';}const t=wxTips(ds(base));if(!t.length)return '';
   return '<div class="wxtip"><b>Klädtips '+lbl+'</b>'+t.map(x=>'<span>'+x+'</span>').join('')+'</div>';}
 function wxMini(s){const d=wxDay(s);if(!d)return '';return '<span class="wxd" title="'+esc(WXT[d.sym]||'')+'">'+wxIcon(d.sym,18)+d.max+'°</span>';}
 function wxHead(){const el=document.getElementById('hwx');if(!el)return;const now=wxNow();if(!now){el.style.display='none';return;}
@@ -590,11 +586,117 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad();}
 const WXP=[['Alingsås',57.93,12.53],['Borås',57.72,12.94],['Göteborg',57.71,11.97],['Herrljunga',58.08,13.02],['Kungälv',57.87,11.98],['Lerum',57.77,12.27],['Partille',57.74,12.11],['Stenungsund',58.07,11.82],['Trollhättan',58.28,12.29],['Vårgårda',58.03,12.81]];
 function wxSet(card){const pre=WXP.some(x=>x[0]===S.wx.name&&x[1]===S.wx.lat);
   return card('Väder','Vädret hämtas från SMHI och gäller hela familjen. Välj ort eller använd platsen där enheten är just nu.','<div class="fld"><label for="wx-p">Ort</label><select id="wx-p" data-ch="wxp">'+(pre?'':'<option value="" selected>'+esc(S.wx.name)+' (egen plats)</option>')+WXP.map(x=>'<option value="'+esc(x[0])+'"'+(pre&&x[0]===S.wx.name?' selected':'')+'>'+esc(x[0])+'</option>').join('')+'</select></div><button class="btn" data-act="wxgeo">Använd min nuvarande plats</button>'+(WX.err?'<p class="small" style="color:var(--warn)">Senaste försöket: '+esc(WX.err)+'</p>':''));}
+// ---------- Aviseringar (web push) ----------
+const PDEF={job:true,event:true,morning:true,change:true,lead:30,mt:'06:45'};
+const P={reg:null,sub:null,key:null,busy:false,err:'',qHash:'',qErr:'',snap:null,base:null,dt:null,qt:null,pt:null};
+try{P.prefs=Object.assign({},PDEF,JSON.parse(localStorage.getItem('lagistik_push')||'{}'));}catch(e){P.prefs=Object.assign({},PDEF);}
+const isStandalone=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+const pushOK=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;};
+const myMember=()=>S.members.filter(m=>C.user&&m.uid===C.user.id)[0];
+const myEditor=()=>{const m=myMember();return !!(m&&m.role==='edit');};
+const nameList=ids=>{const n=ids.map(id=>{const m=mem(id);return m?m.name:'';}).filter(Boolean);return n.length>1?n.slice(0,-1).join(', ')+' och '+n[n.length-1]:(n[0]||'');};
+async function pcall(action,extra){const r=await C.sb.functions.invoke('push',{body:Object.assign({action:action},extra||{})});
+  if(r.error){let msg=r.error.message||String(r.error);try{const ctx=r.error.context;if(ctx&&ctx.json){const j=await ctx.json();if(j&&j.error)msg=j.error;}}catch(x){}throw new Error(msg);}
+  if(r.data&&r.data.error)throw new Error(r.data.error);return r.data||{};}
+async function pushInit(){if(!CLOUD||!('serviceWorker' in navigator)||(window.__LAGISTIK_TEST&&!window.__LAGISTIK_SW))return;
+  try{P.reg=await navigator.serviceWorker.register('sw.js');if(P.reg.pushManager)P.sub=await P.reg.pushManager.getSubscription();}catch(e){P.err=String(e&&e.message||e);}}
+async function pushPrep(){if(P.key||!C.on||!pushOK())return;try{P.key=(await pcall('key')).key;}catch(e){}}
+async function pushOn(){if(P.busy)return;P.busy=true;P.err='';
+  try{const perm=await Notification.requestPermission();softRender();
+    if(perm!=='granted')throw new Error(perm==='denied'?'Aviseringar är nekade för Lagistik. Slå på dem i telefonens Inställningar → Aviseringar → Lagistik och försök igen.':'Du behöver trycka Tillåt för att få aviseringar.');
+    if(!P.reg)P.reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    if(!P.key)P.key=(await pcall('key')).key;
+    let sub=await P.reg.pushManager.getSubscription();
+    if(!sub)sub=await P.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(P.key)});
+    await pcall('subscribe',{sub:sub.toJSON(),prefs:P.prefs});P.sub=sub;toast('Aviseringar är på',null);pushQueue(true);}
+  catch(e){P.err=String(e&&e.message||e);}
+  P.busy=false;softRender();}
+async function pushOff(){if(!P.sub)return;const ep=P.sub.endpoint;try{await pcall('unsubscribe',{endpoint:ep});}catch(e){}try{await P.sub.unsubscribe();}catch(e){}P.sub=null;softRender();toast('Aviseringar är avstängda på den här telefonen',null);}
+async function pushTest(){if(!P.sub)return;try{await pcall('test',{endpoint:P.sub.endpoint});toast('Testavisering skickad',null);}catch(e){toast('Kunde inte skicka: '+(e.message||e),null);}}
+function pushPrefs(){try{localStorage.setItem('lagistik_push',JSON.stringify(P.prefs));}catch(e){}
+  clearTimeout(P.pt);P.pt=setTimeout(()=>{if(P.sub&&C.on)pcall('prefs',{endpoint:P.sub.endpoint,prefs:P.prefs}).catch(e=>toast('Kunde inte spara: '+(e.message||e),null));},600);}
+function wxTips(s){const P0=wxPts();if(!P0)return [];const pts=P0.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=17;});if(!pts.length)return [];
+  let mn=99,wind=0;pts.forEach(p=>{if(p.temp<mn)mn=p.temp;if((p.wind||0)>wind)wind=p.wind||0;});
+  const wet=pts.filter(p=>(p.pr||0)>=0.2);const snow=wet.some(p=>wxFr(p)>=0.5),rain=wet.some(p=>wxFr(p)<0.5);const t=[];
+  if(snow&&mn<=1)t.push('Snöställ');else if(rain||snow)t.push('Regnkläder');
+  if(mn<=0)t.push('Vantar och mössa');else if(mn<=6)t.push('Varm jacka');
+  if(wind>=10)t.push('Blåsigt');
+  if(!t.length)t.push(mn>=15?'Lätta kläder':'Vanliga kläder');return t;}
+function morningText(s,id){const L=[];const nm=x=>{if(x===id)return 'Du';const m=mem(x);return m?m.name:'';};
+  jobs(s).forEach(j=>{if(j.off)return;const kt=nameList(j.kids)||j.name;
+    if(j.l&&j.l!=='-'&&mem(j.l))L.push(nm(j.l)+' lämnar '+kt+(j.lt?' '+j.lt:''));
+    if(j.h&&j.h!=='-'&&mem(j.h))L.push(nm(j.h)+' hämtar '+kt+(j.ht?' '+j.ht:''));});
+  evs(s).forEach(e=>{L.push((e.time||'Heldag')+' '+e.title);});
+  const w=wxDay(s);if(w){const t=wxTips(s);L.push(w.max+'° '+(WXT[w.sym]||'').toLowerCase()+(t.length?' · '+t.join(', '):''));}
+  return L.slice(0,9).join('\n')||'Inget särskilt inplanerat. Ha en fin dag!';}
+function pushItems(){const out=[];const now=Date.now();const ad=adults();
+  const isAd=id=>{const m=mem(id);return !!(m&&!m.kid);};
+  const at=(s,t)=>{const a=s.split('-').map(Number),b=t.split(':').map(Number);return new Date(a[0],a[1]-1,a[2],b[0],b[1]).toISOString();};
+  for(let i=0;i<3;i++){const s=ds(addD(new Date(),i));const busy={};
+    jobs(s).forEach(j=>{if(j.off)return;[['l','lt','lämnar'],['h','ht','hämtar']].forEach(x=>{const w=j[x[0]],t=j[x[1]];if(!w||w==='-'||!/^\d\d:\d\d$/.test(t||'')||!isAd(w))return;
+      if(j.key.indexOf('ev-')===0)busy[j.key.slice(3)+'|'+w]=1;
+      const kt=nameList(j.kids);out.push({key:x[0]+'|'+j.key+'|'+s+'|'+w+'|'+t,member_id:w,kind:'job',day:s,at:at(s,t),title:kt?'Du '+x[2]+' '+kt+' kl '+t:j.name+': du '+x[2]+' kl '+t,body:kt?j.name:''});});});
+    evs(s).forEach(e=>{if(!/^\d\d:\d\d$/.test(e.time||''))return;let w=e.who.filter(isAd);if(!w.length)w=ad.map(m=>m.id);
+      w.forEach(id=>{if(busy[e.id+'|'+id])return;const oth=e.who.filter(x=>x!==id);out.push({key:'e|'+e.id+'|'+s+'|'+id+'|'+e.time,member_id:id,kind:'event',day:s,at:at(s,e.time),title:e.title+' kl '+e.time,body:oth.length?'Med '+nameList(oth):''});});});
+    ad.forEach(m=>out.push({key:'m|'+s+'|'+m.id,member_id:m.id,kind:'morning',day:s,at:null,title:'God morgon '+m.name+'!',body:morningText(s,m.id)}));}
+  return out.filter(x=>!x.at||Date.parse(x.at)>now-3600000);}
+async function pushQueue(force){if(!C.on||!C.hid||C.noPush||!myEditor())return;if(P.qBusy){P.qAgain=true;return;}const items=pushItems();const h=JSON.stringify(items);if(!force&&h===P.qHash)return;P.qBusy=true;
+  try{const cur=await C.sb.from('push_queue').select('key').eq('household_id',C.hid).gte('day',ds(new Date()));if(cur.error)throw cur.error;
+    const keep={};items.forEach(x=>{keep[x.key]=1;});const del=(cur.data||[]).map(r=>r.key).filter(k=>!keep[k]);
+    for(let i=0;i<del.length;i+=100){const r=await C.sb.from('push_queue').delete().eq('household_id',C.hid).in('key',del.slice(i,i+100));if(r.error)throw r.error;}
+    const ts=new Date().toISOString();const rows=items.map(x=>Object.assign({household_id:C.hid,updated_at:ts},x));
+    for(let i=0;i<rows.length;i+=200){const r=await C.sb.from('push_queue').upsert(rows.slice(i,i+200),{onConflict:'household_id,key'});if(r.error)throw r.error;}
+    P.qHash=h;P.qErr='';}
+  catch(e){const m=String(e&&e.message||e);if(/push_queue|does not exist|schema cache|relation/i.test(m))C.noPush=true;P.qErr=m;}
+  P.qBusy=false;if(P.qAgain){P.qAgain=false;pushSoon();}}
+function pushSoon(){if(P.qt)return;P.qt=setTimeout(()=>{P.qt=null;pushQueue(false);},3000);}
+function pushSnap(){const o={};const t0=ds(new Date()),t1=ds(addD(new Date(),13));
+  for(let i=0;i<7;i++){const s=ds(addD(new Date(),i));jobs(s).forEach(j=>{o['j|'+j.key+'|'+s]={off:j.off,l:j.l,h:j.h,lt:j.lt,ht:j.ht,kids:j.kids.slice(),name:j.name,s:s};});}
+  S.events.forEach(e=>{if(e.rep!=='n'||(e.date>=t0&&e.date<=t1))o['e|'+e.id]={t:e.title,d:e.date,tm:e.time||'',who:e.who.slice(),rep:e.rep};});return o;}
+function pushTouch(){if(!C.on||!P.snap)return;if(!P.base)P.base=P.snap;clearTimeout(P.dt);P.dt=setTimeout(pushDiff,window.__LAGISTIK_TEST?300:4000);pushSoon();}
+function pushSeen(){if(!P.base&&C.on)P.snap=pushSnap();}
+function pushDiff(){const a=P.base,b=pushSnap();P.base=null;P.snap=b;if(!a||!C.on||!myEditor())return;const me=myMember();if(!me)return;const msgs={};
+  const add=(id,t)=>{if(!id||id==='-'||id===me.id)return;const m=mem(id);if(!m||m.kid||!m.uid)return;(msgs[id]=msgs[id]||[]).push(t);};
+  const dl=s=>{if(s===ds(new Date()))return 'idag';if(s===ds(addD(new Date(),1)))return 'i morgon';const d=parse(s);return DL[wd(d)].toLowerCase()+' '+d.getDate()+'/'+(d.getMonth()+1);};
+  const el=n=>(n.rep!=='n'?'(återkommande)':dl(n.d))+(n.tm?' kl '+n.tm:'');
+  const keys=Object.keys(b).concat(Object.keys(a).filter(k=>!b[k]));
+  keys.forEach(k=>{const o=a[k],n=b[k];
+    if(k[0]==='j'){if(!o||!n)return;const kt=nameList(n.kids)||n.name;
+      [['l','lt','lämnar','lämna','lämning'],['h','ht','hämtar','hämta','hämtning']].forEach(x=>{const ow=o.off?'':(o[x[0]]||''),nw=n.off?'':(n[x[0]]||'');
+        if(ow===nw){if(nw&&o[x[1]]!==n[x[1]])add(nw,'Ny tid: du '+x[2]+' '+kt+' '+dl(n.s)+' kl '+n[x[1]]);return;}
+        if(nw)add(nw,'Du '+x[2]+' '+kt+' '+dl(n.s)+(n[x[1]]?' kl '+n[x[1]]:''));
+        if(ow)add(ow,n.off?'Ingen '+x[4]+' av '+kt+' '+dl(n.s):'Du behöver inte '+x[3]+' '+kt+' '+dl(n.s));});}
+    else if(!o&&n)n.who.forEach(id=>add(id,'Ny: '+n.t+' '+el(n)));
+    else if(o&&!n)o.who.forEach(id=>add(id,'Borttagen: '+o.t+' '+el(o)));
+    else if(o.d!==n.d||o.tm!==n.tm||o.rep!==n.rep)n.who.forEach(id=>add(id,'Flyttad: '+n.t+' '+el(n)));
+    else n.who.filter(x=>o.who.indexOf(x)<0).forEach(id=>add(id,'Du är med: '+n.t+' '+el(n)));});
+  const to=Object.keys(msgs);if(!to.length)return;const out={};
+  to.forEach(id=>{const L=msgs[id];out[id]={title:me.name+(L.length>1?' gjorde ändringar':' ändrade'),body:L.slice(0,6).join('\n')};});
+  pcall('notify',{to:to,msgs:out}).catch(()=>{});}
+setInterval(()=>{if(C.on)pushQueue(false);},5*60000);
+if(window.__LAGISTIK_TEST){window.__P=P;window.__pushItems=()=>pushItems();window.__evs=()=>S.events;}
+function avisCard(card){const intro='Påminnelser om lämning och hämtning, händelser, en morgonsammanfattning och när någon ändrar något som gäller dig.';
+  if(!CLOUD||C.state!=='in')return card('Aviseringar','Logga in först, så kan du slå på aviseringar på din telefon.','');
+  if(C.noPush)return card('Aviseringar','Aviseringar är inte uppsatta i databasen ännu (steg 06 i Supabase).','');
+  if(!pushOK()){
+    if(isIOS()&&!isStandalone())return card('Aviseringar',intro+' På iPhone fungerar det när Lagistik ligger på hemskärmen.','<ol class="tips"><li>Tryck på <b>Dela</b> i Chrome (fyrkanten med pilen i adressfältet).</li><li>Välj <b>Lägg till på hemskärmen</b> och tryck <b>Lägg till</b>.</li><li>Öppna <b>Lagistik</b> från hemskärmen och logga in med Google.</li><li>Gå till <b>Inställningar → Aviseringar</b> och slå på.</li></ol><p class="small">Kräver iOS 16.4 eller senare. På iPaden på väggen behövs det inte.</p>');
+    return card('Aviseringar','Den här enheten eller webbläsaren kan inte ta emot aviseringar. Slå på dem på din telefon i stället.','');}
+  const err=P.err?'<p class="small" style="color:var(--warn)">'+esc(P.err)+'</p>':'';
+  if(!P.sub)return card('Aviseringar',intro+' Gäller den här enheten.','<button class="btn p" data-act="pon"'+(P.busy?' disabled':'')+'>'+(P.busy?'Slår på …':'Slå på aviseringar')+'</button>'+err);
+  const T=[['job','Lämna och hämta','Till den som lämnar eller hämtar'],['event','Händelser','När du är med i en händelse'],['morning','Morgonsammanfattning','Dagens planering, väder och klädtips'],['change','När någon ändrar','T.ex. om någon byter vem som hämtar']];
+  return card('Aviseringar','Aviseringar är på för den här enheten. Inställningarna gäller bara dig.',
+    '<div class="pps">'+T.map(x=>'<label class="ck ppr"><input type="checkbox" data-ch="pp" data-k="'+x[0]+'"'+(P.prefs[x[0]]?' checked':'')+'><span><b>'+x[1]+'</b><span class="small" style="display:block">'+x[2]+'</span></span></label>').join('')+'</div>'+
+    '<div class="two"><div class="fld"><label for="pp-lead">Påminn i förväg</label><select id="pp-lead" data-ch="pplead">'+[[15,'15 minuter'],[30,'30 minuter'],[60,'1 timme']].map(o=>'<option value="'+o[0]+'"'+(+P.prefs.lead===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
+    '<div class="fld"><label for="pp-mt">Morgon kl.</label><input type="time" id="pp-mt" data-ch="ppmt" value="'+esc(P.prefs.mt||'06:45')+'"></div></div>'+
+    '<div class="pbtn"><button class="btn" data-act="ptest">Skicka testavisering</button><button class="btn g" data-act="poff">Stäng av här</button></div>'+err+(P.qErr?'<p class="small" style="color:var(--warn)">Påminnelserna kunde inte sparas: '+esc(P.qErr)+'</p>':''));}
+
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 5.6</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 6.0</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -662,11 +764,12 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
     hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)+wxSet(card)],
     kal:['Kalendrar',()=>gcard()+card('Andra kalendrar (skola, förening)','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
     butik:['Butiken',()=>card('Butikens ordning','Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.',S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join(''))],
+    avis:['Aviseringar',()=>{pushPrep();return avisCard(card);}],
     utse:['Utseende',()=>card('Utseende','Automatiskt följer enhetens ljusa och mörka läge.','<div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>')],
     pin:['PIN-lås',()=>card('PIN-lås','',(S.pin?'<p class="mut" style="margin-top:0">PIN är på. Familj och Inställningar kräver kod. Inköp, kalender och mat är alltid öppna.</p><button class="btn" data-act="pinoff">Stäng av PIN</button>':'<p class="mut" style="margin-top:0">Lås Familj och Inställningar så att barn och gäster inte ändrar av misstag.</p><form data-form="pin" class="addrow"><input type="text" id="pin-new" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 siffror" aria-label="Ny PIN-kod"><button class="btn p" type="submit">Slå på</button></form>'))],
     ipad:['iPad',()=>card('Sätt upp iPaden på väggen','','<ol class="tips"><li>Öppna appen i Safari och välj Dela → Lägg till på hemskärmen.</li><li>Inställningar → Skärm och ljusstyrka → Automatisk låsning: Aldrig.</li><li>Slå på Guidad åtkomst under Hjälpmedel för att låsa iPaden till appen.</li><li>Tryck Natt i toppen för klocka och mörk skärm på kvällen.</li></ol>')],
     om:['Om',()=>card('Om prototypen','','<p class="mut" style="margin-top:0">Händelser och väder är exempel. Allt sparas bara i den här webbläsaren och delas inte mellan enheter ännu.</p><button class="btn" data-act="reset">'+(ui.resetArm?'Tryck igen för att återställa':'Återställ exempeldata')+'</button>')]};
-  if(C.on){SEC.om=['Om',()=>card('Om Lagistik','','<p class="mut" style="margin-top:0">Synkad med familjen via Supabase (EU). Google Kalender kopplas i nästa steg.</p>')];}
+  if(C.on){SEC.om=['Om',()=>card('Om Lagistik','','<p class="mut" style="margin-top:0">Synkad med familjen via Supabase (EU) och med er Google Kalender. Väder från SMHI.</p>')];}
   const cur=SEC[S.setTab]?S.setTab:(CLOUD&&C.state!=='in'?'konto':'lh');
   return '<div class="vh"><h1>Inställningar</h1>'+(S.pin?'<button class="btn" data-act="lock">Lås igen</button>':'')+'</div><nav class="snav" aria-label="Inställningar">'+Object.keys(SEC).map(k=>'<button data-act="stab" data-v="'+k+'" class="'+(k===cur?'on':'')+'"'+(k===cur?' aria-current="page"':'')+'>'+SEC[k][0]+'</button>').join('')+'</nav><div class="spane">'+SEC[cur][1]()+'</div>';};
 
@@ -744,7 +847,7 @@ async function gsync(force){if(!C.gcal||C.gbusy)return;if(!force&&Date.now()-(C.
 async function cloudRefresh(why){if(!C.on||C.refreshing)return;C.refreshing=true;
   try{if(C.busy||hasPending()){await doSync();if(hasPending()){C.refreshing=false;return;}}
     const before=JSON.stringify([S.members,S.places,S.shop,S.events,S.meals,S.ovr,shared()]);
-    await gstatus();await cloudLoad();C.lastFetch=Date.now();
+    await gstatus();await cloudLoad();C.lastFetch=Date.now();pushSoon();
     if(JSON.stringify([S.members,S.places,S.shop,S.events,S.meals,S.ovr,shared()])!==before)softRender();
     if(C.status==='fel')setStatus('ok');}
   catch(e){C.lastErr=String(e&&e.message||e);setStatus('fel');}
@@ -772,7 +875,7 @@ function cloudSubscribe(){if(C.ch)C.sb.removeChannel(C.ch);const ch=C.sb.channel
 function applyRemote(col,row,del){if(!row)return;if(!del&&col.t==='events'&&row.deleted){del=true;}if(del){const k=col.oldKey(row);if(k==null)return;col.remove(String(k));delete C.sent[col.t+':'+k];}
   else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
   saveLocal();softRender();}
-function softRender(){const a=document.activeElement;const inView=a&&$('#view').contains(a);
+function softRender(){pushSeen();const a=document.activeElement;const inView=a&&$('#view').contains(a);
   if(inView&&a.tagName==='SELECT'){C.pending=true;return;}
   let keep=null;if(inView&&a.id&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'){keep={id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd};}
   const sc=$('#view').scrollTop;render();$('#view').scrollTop=sc;
@@ -782,7 +885,7 @@ window.addEventListener('online',()=>{cloudSync();cloudRefresh('online');});
 async function cloudAfterLogin(){C.state='loading';render();
   const c=await C.sb.rpc('claim_invites');if(c.error)throw c.error;
   const r=await C.sb.from('members').select('household_id,id').eq('user_id',C.user.id).limit(1);if(r.error)throw r.error;
-  if(r.data&&r.data.length){C.hid=r.data[0].household_id;C.on=true;await gstatus();await cloudLoad();C.lastFetch=Date.now();await gconnectReturn();gsync(false);cloudSubscribe();C.state='in';setStatus('ok');render();}
+  if(r.data&&r.data.length){C.hid=r.data[0].household_id;C.on=true;await gstatus();await cloudLoad();C.lastFetch=Date.now();await gconnectReturn();gsync(false);cloudSubscribe();C.state='in';setStatus('ok');render();P.snap=pushSnap();pushQueue(true);}
   else{C.state='onboard';location.hash='hem';render();}}
 async function gconnectReturn(){let flag=null;try{flag=sessionStorage.getItem('lagistik-gconnect');sessionStorage.removeItem('lagistik-gconnect');}catch(e){}
   if(!flag)return;S.setTab='kal';location.hash='installningar';
@@ -811,7 +914,7 @@ async function cloudCreateFamily(hname,myName,partnerId,partnerEmail){
   S.events=[];S.meals={};S.shop=[];S.ovr={};S.hname=hname||'Familjen';
   C.sent={['members:'+mine.data.id]:''};C.on=true;await doSync();
   if(partnerEmail&&map[partnerId]){const u=await C.sb.from('members').update({invite_email:partnerEmail.trim().toLowerCase()}).eq('id',map[partnerId]);if(u.error)throw u.error;}
-  await cloudLoad();cloudSubscribe();C.state='in';setStatus('ok');render();}
+  await cloudLoad();cloudSubscribe();C.state='in';setStatus('ok');render();P.snap=pushSnap();pushQueue(true);}
 async function cloudInvite(id,email){const u=await C.sb.from('members').update({invite_email:email?email.trim().toLowerCase():null}).eq('id',id);if(u.error){toast('Kunde inte spara inbjudan',null);return;}const m=mem(id);if(m)m.inv=email?email.trim().toLowerCase():null;C.sent['members:'+id]=JSON.stringify(COLS[0].to(m));render();toast(email?'Inbjudan sparad':'Inbjudan borttagen',null);}
 function cloudBtnHtml(){if(!CLOUD)return '';
   if(C.state==='out')return '<svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg><span>Logga in</span>';
@@ -828,7 +931,7 @@ function render(){let v=(location.hash||'#hem').slice(1);if(v==='vecka'||v==='ma
   const el=$('#view');el.className=(v==='hem'&&show==='hem'&&!(CLOUD&&ui.demo&&C.state!=='in'))?'fit':'';el.innerHTML=V[show]();header();
   const jc=$('#jcar');if(jc){jc.scrollLeft=(ui.jsi||0)*jc.clientWidth;jc.addEventListener('scroll',()=>{const i=Math.round(jc.scrollLeft/Math.max(1,jc.clientWidth));if(i!==ui.jsi){ui.jsi=i;document.querySelectorAll('.jdots button').forEach((b,k)=>b.classList.toggle('on',k===i));}},{passive:true});}
   if(S.theme==='auto')document.documentElement.removeAttribute('data-app-theme');else document.documentElement.setAttribute('data-app-theme',S.theme);}
-const go=()=>{save();render();};
+const go=()=>{save();render();pushTouch();};
 
 function openEv(id,date){const e=id?S.events.filter(x=>x.id===id)[0]:null;ui.edit=e?e.id:null;
   ui.pick=e?e.who.slice():(adults()[0]?[adults()[0].id]:[]);const ro=e&&e.src;const dis=ro?' disabled':'';
@@ -859,6 +962,7 @@ const A={
   cloudbtn:()=>{if(C.state==='out')cloudLogin();else{S.setTab='konto';location.hash='installningar';render();}},
   stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
   wxgeo:()=>{if(!navigator.geolocation){toast('Enheten kan inte dela sin plats',null);return;}toast('Hämtar plats …',null);navigator.geolocation.getCurrentPosition(p=>{S.wx={name:'Hemma',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100};go();wxLoad(true);toast('Vädret gäller nu din plats',null);},()=>toast('Kunde inte hämta platsen. Tillåt plats för sidan och försök igen.',null),{timeout:15000,maximumAge:600000});},
+  pon:()=>pushOn(),poff:()=>pushOff(),ptest:()=>pushTest(),
   tcol:t=>{S.tiles[+t.dataset.i].col=+t.dataset.v;go();},
   tmove:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.tiles.length)return;const x=S.tiles[i];S.tiles[i]=S.tiles[j];S.tiles[j]=x;go();},
   cdel:t=>{const old=S.cals.slice();S.cals=S.cals.filter(c=>c.id!==t.dataset.id);go();toast('Kalendern togs bort',()=>{S.cals=old;});},
@@ -924,6 +1028,9 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='sadd'&&$('#hint'))$('#hint').textContent=t.value.trim()?'Hamnar under: '+guess(t.value):'Hamnar automatiskt i rätt avdelning.';});
 document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dataset.ch;if(!k)return;
   if(k==='meal'){S.meals[t.dataset.date]=t.value.trim();save();return;}
+  if(k==='pp'){P.prefs[t.dataset.k]=t.checked;pushPrefs();return;}
+  if(k==='pplead'){P.prefs.lead=+t.value;pushPrefs();return;}
+  if(k==='ppmt'){if(/^\d\d:\d\d$/.test(t.value)){P.prefs.mt=t.value;pushPrefs();}return;}
   if(k==='wxp'){const x=WXP.filter(y=>y[0]===t.value)[0];if(!x)return;S.wx={name:x[0],lat:x[1],lon:x[2]};go();wxLoad(true);return;}
   if(k==='tile'){S.tiles[+t.dataset.i].on=t.checked;go();return;}
   if(k==='hname'){S.hname=t.value.trim();go();return;}
@@ -940,6 +1047,7 @@ setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}e
 render();
 wxLoad();
 cloudInit();
+pushInit();
 })();
 </script>
 </body>
