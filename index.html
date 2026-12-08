@@ -728,7 +728,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.4';
+const APPV='7.5';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -821,6 +821,7 @@ const holClosed=s=>{if(S.holOff===false)return null;const h=hol(s);return h&&(h.
 const holTag=s=>{const h=hol(s);return h?'<span class="hol'+(h.red?' red':'')+'">'+esc(h.n)+'</span>':'';};
 const holRed=s=>{const h=hol(s);return h&&h.red?' red':'';};
 
+function toTop(smooth){['main','#view'].forEach(q=>{const el=document.querySelector(q);if(!el)return;try{el.scrollTo({top:0,behavior:smooth?'smooth':'auto'});}catch(e){el.scrollTop=0;}});}
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
@@ -1081,8 +1082,8 @@ function toast(msg,undo){ui.undo=undo;$('#tmsg').textContent=msg;$('#toast butto
 function addItem(n){n=n.trim();if(!n)return;const ex=S.shop.filter(x=>x.name.toLowerCase()===n.toLowerCase())[0];if(ex){ex.done=false;}else S.shop.unshift({id:uid(),name:n.charAt(0).toUpperCase()+n.slice(1),cat:guess(n),done:false});}
 
 const A={
-  go:t=>{location.hash=t.dataset.v;},
-  cal:t=>{S.cal=t.dataset.v;go();},
+  go:t=>{const cur=(location.hash||'#hem').slice(1);const v=t.dataset.v;if(cur===v||(v==='kalender'&&(cur==='vecka'||cur==='manad'))){toTop(true);return;}location.hash=v;},
+  cal:t=>{S.cal=t.dataset.v;go();toTop(false);},
   gconnect:()=>gconnect(),
   glist:()=>{gcall('calendars').then(d=>{ui.gcals=d.calendars;render();}).catch(e=>toast(e.message,null));},
   glist2:()=>{ui.gpick=true;gcall('calendars').then(d=>{ui.gcals=d.calendars;render();}).catch(e=>toast(e.message,null));render();},
@@ -1095,7 +1096,7 @@ const A={
   refresh:()=>{cloudRefresh('knapp').then(()=>{render();toast('Hämtat',null);});},
   logout:()=>{cloudLogout();},
   cloudbtn:()=>{if(C.state==='out')cloudLogin();else{S.setTab='konto';location.hash='installningar';render();}},
-  stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
+  stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();toTop(false);const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
   wxgeo:()=>{if(!navigator.geolocation){toast('Enheten kan inte dela sin plats',null);return;}toast('Hämtar plats …',null);navigator.geolocation.getCurrentPosition(p=>{S.wx={name:'Hemma',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100};go();wxLoad(true);toast('Vädret gäller nu din plats',null);},()=>toast('Kunde inte hämta platsen. Tillåt plats för sidan och försök igen.',null),{timeout:15000,maximumAge:600000});},
   hdel:t=>helperInvite(t.dataset.id,''),hrefresh:()=>{helperLoad().then(()=>render());},
   pon:()=>pushOn(),poff:()=>pushOff(),ptest:()=>pushTest(),
@@ -1184,7 +1185,7 @@ document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dat
   if(k==='mkid'){m.kid=t.checked;go();}
   if(k==='mimg'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);m.img=c.toDataURL('image/jpeg',.82);go();};im.src=r.result;};r.readAsDataURL(t.files[0]);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('on');$('#night').classList.remove('on');}});
-window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');render();});
+window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');render();toTop(false);});
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
