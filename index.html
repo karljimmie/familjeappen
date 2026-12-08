@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-title" content="Lagistik">
 <meta name="theme-color" content="#EEE6DA">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20180%22%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20rx%3D%2240%22%20fill%3D%22%23EEE6DA%22/%3E%3Cpolyline%20points%3D%2240%2C150%2040%2C90%2090%2C40%20140%2C90%20140%2C150%2040%2C150%22%20fill%3D%22none%22%20stroke%3D%22%237A4E31%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2240%22%20r%3D%2215%22%20fill%3D%22%23B8643E%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2290%22%20r%3D%2215%22%20fill%3D%22%23557089%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2290%22%20r%3D%2215%22%20fill%3D%22%236E7A45%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%22150%22%20r%3D%2215%22%20fill%3D%22%23C2953A%22/%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%22150%22%20r%3D%2215%22%20fill%3D%22%238A6A4F%22/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <title>Lagistik</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -696,7 +696,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 6.0</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 6.1</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
