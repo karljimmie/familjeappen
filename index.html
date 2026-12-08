@@ -701,7 +701,7 @@ function avisCard(card){const intro='Påminnelser om lämning och hämtning, hä
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='6.3';
+const APPV='6.4';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -898,11 +898,11 @@ function applyRemote(col,row,del){if(!row)return;if(!del&&col.t==='events'&&row.
   else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
   saveLocal();softRender();}
 function softRender(){pushSeen();const a=document.activeElement;const inView=a&&$('#view').contains(a);
-  if(inView&&a.tagName==='SELECT'){C.pending=true;return;}
+  if(inView&&(a.tagName==='SELECT'||pickOpen())){C.pending=true;return;}
   let keep=null;if(inView&&a.id&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'){keep={id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd};}
   const sc=$('#view').scrollTop;render();$('#view').scrollTop=sc;
   if(keep){const n=document.getElementById(keep.id);if(n){n.value=keep.v;n.focus();try{if(keep.s!=null)n.setSelectionRange(keep.s,keep.e);}catch(e){}}}}
-document.addEventListener('focusout',()=>{if(C.pending)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==='SELECT')){C.pending=false;softRender();}},50);});
+document.addEventListener('focusout',()=>{if(C.pending)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==='SELECT')&&!pickOpen()){C.pending=false;softRender();}},50);});
 window.addEventListener('online',()=>{cloudSync();cloudRefresh('online');});
 async function cloudAfterLogin(){C.state='loading';render();
   const c=await C.sb.rpc('claim_invites');if(c.error)throw c.error;
@@ -953,7 +953,8 @@ function render(){let v=(location.hash||'#hem').slice(1);if(v==='vecka'||v==='ma
   const el=$('#view');el.className=(v==='hem'&&show==='hem'&&!(CLOUD&&ui.demo&&C.state!=='in'))?'fit':'';el.innerHTML=V[show]();header();
   const jc=$('#jcar');if(jc){jc.scrollLeft=(ui.jsi||0)*jc.clientWidth;jc.addEventListener('scroll',()=>{const i=Math.round(jc.scrollLeft/Math.max(1,jc.clientWidth));if(i!==ui.jsi){ui.jsi=i;document.querySelectorAll('.jdots button').forEach((b,k)=>b.classList.toggle('on',k===i));}},{passive:true});}
   if(S.theme==='auto')document.documentElement.removeAttribute('data-app-theme');else document.documentElement.setAttribute('data-app-theme',S.theme);}
-const go=()=>{save();render();pushTouch();};
+const pickOpen=()=>{const a=document.activeElement;return !!(a&&a.tagName==='INPUT'&&(a.type==='time'||a.type==='date')&&$('#view').contains(a));};
+const go=()=>{save();if(pickOpen()){C.pending=true;}else render();pushTouch();};
 
 function openEv(id,date){const e=id?S.events.filter(x=>x.id===id)[0]:null;ui.edit=e?e.id:null;
   ui.pick=e?e.who.slice():(adults()[0]?[adults()[0].id]:[]);const ro=e&&e.src;const dis=ro?' disabled':'';
