@@ -754,7 +754,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.6';
+const APPV='7.7';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -847,6 +847,9 @@ const holClosed=s=>{if(S.holOff===false)return null;const h=hol(s);return h&&(h.
 const holTag=s=>{const h=hol(s);return h?'<span class="hol'+(h.red?' red':'')+'">'+esc(h.n)+'</span>':'';};
 const holRed=s=>{const h=hol(s);return h&&h.red?' red':'';};
 
+function toToday(){const v=(location.hash||'#hem').slice(1);if(v!=='kalender'&&v!=='vecka')return;
+  requestAnimationFrame(()=>{const t=document.querySelector('.wk .col.today');if(!t)return;const m=document.querySelector('main'),w=document.getElementById('view');
+    const sc=m.scrollHeight>m.clientHeight+2?m:w;const d=t.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;if(d>40)sc.scrollTop+=d;});}
 function toTop(smooth){['main','#view'].forEach(q=>{const el=document.querySelector(q);if(!el)return;try{el.scrollTo({top:0,behavior:smooth?'smooth':'auto'});}catch(e){el.scrollTop=0;}});}
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
@@ -1109,7 +1112,7 @@ function addItem(n){n=n.trim();if(!n)return;const ex=S.shop.filter(x=>x.name.toL
 
 const A={
   go:t=>{const cur=(location.hash||'#hem').slice(1);const v=t.dataset.v;if(cur===v||(v==='kalender'&&(cur==='vecka'||cur==='manad'))){toTop(true);return;}location.hash=v;},
-  cal:t=>{S.cal=t.dataset.v;go();toTop(false);},
+  cal:t=>{S.cal=t.dataset.v;go();toTop(false);toToday();},
   gconnect:()=>gconnect(),
   glist:()=>{gcall('calendars').then(d=>{ui.gcals=d.calendars;render();}).catch(e=>toast(e.message,null));},
   glist2:()=>{ui.gpick=true;gcall('calendars').then(d=>{ui.gcals=d.calendars;render();}).catch(e=>toast(e.message,null));render();},
@@ -1216,10 +1219,11 @@ document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dat
   if(k==='mkid'){m.kid=t.checked;go();}
   if(k==='mimg'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);m.img=c.toDataURL('image/jpeg',.82);go();};im.src=r.result;};r.readAsDataURL(t.files[0]);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('on');$('#night').classList.remove('on');}});
-window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');render();toTop(false);});
+window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');render();toTop(false);toToday();});
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
+toToday();
 wxLoad();
 cloudInit();
 pushInit();
