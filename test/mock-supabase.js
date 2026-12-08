@@ -24,7 +24,16 @@ window.supabase={createClient:function(){
   rpc:function(name,a){return new Promise(function(res){setTimeout(function(){var d=db();var s=sess();d.members=d.members||[];d.households=d.households||[];
    if(name==='claim_invites'){var n=0;d.members.forEach(function(m){if(!m.user_id&&m.invite_email&&m.invite_email.toLowerCase()===s.user.email.toLowerCase()){m.user_id=s.user.id;m.invite_email=null;n++;}});wdb(d);res({data:n,error:null});}
    else if(name==='create_household'){var hid=crypto.randomUUID();d.households.push({id:hid,name:a.hname,settings:{}});d.members.push({id:crypto.randomUUID(),household_id:hid,user_id:s.user.id,invite_email:null,name:a.my_name,color:a.my_color,avatar:'init',icon:'star',role:'edit',is_kid:false,is_helper:false,sort:0});wdb(d);res({data:hid,error:null});}
+   else if(name==='google_status'&&window.__mockV3){var gl=(d.google_link||[])[0];res({data:gl?[{connected:true,calendar_id:gl.calendar_id,calendar_name:gl.calendar_name,last_sync:gl.last_sync,last_error:null,connected_by:'Jimmie'}]:[],error:null});}
    else res({data:null,error:{message:'okänd rpc'}});},5);});},
+  functions:{invoke:function(fn,o){return new Promise(function(res){setTimeout(function(){var d=db();var b=o.body;window.__invokes=(window.__invokes||[]).concat([b.action]);
+   var hid=(d.households[0]||{}).id;
+   if(b.action==='calendars')return res({data:{calendars:[{id:'fam',name:'Familjen'},{id:'me',name:'Jimmie',primary:true}]},error:null});
+   if(b.action==='select'){d.google_link=[{calendar_id:b.calendar_id,calendar_name:b.calendar_name,last_sync:new Date().toISOString()}];}
+   if(b.action==='sync'||b.action==='select'){(d.events||[]).slice().forEach(function(e){if(e.sync_state==='push'){if(e.deleted){d.events=d.events.filter(function(x){return x.id!==e.id;});notify({table:'events',type:'DELETE',old:{id:e.id,household_id:e.household_id}});}else{e.sync_state=null;e.external_id=e.external_id||('g-'+e.id.slice(0,6));notify({table:'events',type:'UPDATE',new:e});}}});
+     if(b.action==='select'){var ge={id:crypto.randomUUID(),household_id:hid,title:'Tandläkare (från Google)',date:new Date().toISOString().slice(0,10),time:'09:00',rep:'n',who:[],source:'google',external_id:'g-ext1',deleted:false,sync_state:null,all_day:false};d.events=(d.events||[]).concat([ge]);notify({table:'events',type:'INSERT',new:ge});}
+     wdb(d);return res({data:{ok:true,stats:{added:1}},error:null});}
+   res({data:{ok:true},error:null});},5);});}},
   auth:{getSession:function(){return Promise.resolve({data:{session:sess()}});},
    signInWithOAuth:function(){sessionStorage.setItem('mockuser',window.__mockLoginAs||'jimmie');setTimeout(function(){location.reload();},10);return Promise.resolve({error:null});},
    signOut:function(){sessionStorage.removeItem('mockuser');return Promise.resolve({});},onAuthStateChange:function(){}},
