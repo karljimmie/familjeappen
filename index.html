@@ -248,6 +248,8 @@ main{overflow:hidden}
 .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 .acts .del{margin-right:auto;color:var(--warn)}
 .ro{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut);margin-bottom:14px}
+#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-160%);z-index:70;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:15px;transition:transform .3s;max-width:calc(100vw - 24px)}
+#upd.on{transform:translate(-50%,0)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:12px;font-size:15px}
 #toast.on{display:flex}
 #toast button{background:none;border:0;color:var(--bg);font-weight:600;min-height:40px;padding:0 12px;text-decoration:underline}
@@ -256,6 +258,7 @@ main{overflow:hidden}
 <div id="gate" aria-live="polite"></div>
 <div id="night" data-act="unnight" role="dialog" aria-label="Nattläge"><div class="nc" id="nclock"></div><div class="nd" id="ndate"></div><div class="nt" id="nnext"></div><div class="nh">Tryck var som helst för att väcka</div></div>
 <div id="modal" data-act="mbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="upd" role="status"><span>Det finns en ny version av Lagistik</span><button class="btn p" data-act="upd">Uppdatera</button></div>
 <div id="toast"><span id="tmsg"></span><button data-act="undo">Ångra</button></div>
 
 <style>
@@ -692,11 +695,26 @@ function avisCard(card){const intro='Påminnelser om lämning och hämtning, hä
     '<div class="fld"><label for="pp-mt">Morgon kl.</label><input type="time" id="pp-mt" data-ch="ppmt" value="'+esc(P.prefs.mt||'06:45')+'"></div></div>'+
     '<div class="pbtn"><button class="btn" data-act="ptest">Skicka testavisering</button><button class="btn g" data-act="poff">Stäng av här</button></div>'+err+(P.qErr?'<p class="small" style="color:var(--warn)">Påminnelserna kunde inte sparas: '+esc(P.qErr)+'</p>':''));}
 
+
+// ---------- Automatisk uppdatering ----------
+const APPV='6.2';
+const U={last:Date.now(),seen:null,t:0};
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
+function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
+async function updCheck(){if(!CLOUD||(window.__LAGISTIK_TEST&&!window.__LAGISTIK_UPD))return;if(Date.now()-U.t<60000)return;U.t=Date.now();
+  try{const r=await fetch((window.__LAGISTIK_UPD||'./')+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text();const m=h.match(/const APPV='([^']+)'/);
+    if(m&&m[1]!==APPV){U.seen=m[1];if(updIdle()||document.hidden){updGo();return;}$('#upd').classList.add('on');}}catch(e){}}
+function updGo(){if(C.on&&hasPending()){doSync().then(()=>location.reload(),()=>location.reload());return;}location.reload();}
+setInterval(()=>{if(U.seen&&updIdle())updGo();else updCheck();},5*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck();});
+window.addEventListener('pageshow',()=>updCheck());
+setTimeout(updCheck,8000);
+if(window.__LAGISTIK_TEST)window.__updCheck=()=>{U.t=0;return updCheck();};
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 6.1</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version '+APPV+'</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
@@ -992,6 +1010,7 @@ const A={
   hadd:()=>{S.members.push({id:uid(),name:'Ny hjälpare',color:COLORS[7],av:'init',icon:'heart',role:'view',kid:false,helper:true,img:''});go();},
   tog:t=>{const x=S.shop.filter(y=>y.id===t.dataset.id)[0];if(x){x.done=!x.done;x.doneAt=x.done?new Date().toISOString():null;}go();},
   clear:()=>{const old=S.shop.slice();S.shop=S.shop.filter(x=>!x.done);go();toast('Avbockade varor rensades',()=>{S.shop=old;});},
+  upd:()=>updGo(),
   undo:()=>{if(ui.undo){ui.undo();ui.undo=null;go();}$('#toast').classList.remove('on');},
   quick:t=>{addItem(t.dataset.n);go();},
   cat:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.cats.length)return;const c=S.cats[i];S.cats[i]=S.cats[j];S.cats[j]=c;go();},
