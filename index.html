@@ -102,11 +102,7 @@ main{padding:14px 14px 96px}
 <header class="top">
 <div class="clock" id="clock">--:--</div>
 <div class="when"><div class="d" id="today">&nbsp;</div><div class="w" id="week">&nbsp;</div></div>
-<div class="wx">
-<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><circle cx="13" cy="11" r="7" fill="#D9A441"/><path d="M11 29h20a7 7 0 000-14 9 9 0 00-17-1 7.5 7.5 0 00-3 15z" fill="#D9CFC1"/><path d="M11 29h20a7 7 0 002.6-.5" stroke="#BCAF9D" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-<div class="deg">2°</div>
-<div class="tx">Halvklart, Alingsås (exempel)<span class="tx2"><br>Ikväll 0° · imorgon 4° regn</span></div>
-</div>
+<div class="wx" id="hwx" style="display:none"></div>
 <div class="tright">
 <div class="avs fam" id="famRow"></div>
 <button class="btn g" id="cloudBtn" data-act="cloudbtn" style="display:none"></button>
@@ -124,6 +120,12 @@ main{padding:14px 14px 96px}
 .fc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
 .fc div{display:flex;flex-direction:column;background:var(--soft);border-radius:12px;padding:8px 2px}
 .fc b{font-size:22px;font-weight:600}
+.wxi .ws{stroke:#C2953A}.wxi .wr{stroke:#557089}.wxi .wf{fill:#557089;stroke:none}
+.wxnow{display:flex;align-items:center;gap:12px;margin:2px 0 10px}.wxnow>b{font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1}.wxnow>span{display:flex;flex-direction:column}.wxs{font-weight:500}
+.wxtip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--soft);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:14px}.wxtip b{font-weight:600;margin-right:2px}.wxtip span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:1px 9px}
+.wxh{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center;margin-bottom:10px}.wxh div{display:flex;flex-direction:column;align-items:center;gap:2px}.wxh b{font-weight:600}.wxp{font-size:11px;color:#557089}
+.fc div{align-items:center;gap:2px}
+.wxd{display:flex;align-items:center;gap:2px;margin-top:4px;font-size:13px;color:var(--mut)}
 .home .card{display:flex;flex-direction:column}
 .stackc{display:flex;flex-direction:column;gap:16px}
 .drop{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -216,6 +218,7 @@ main{overflow:hidden}
 .home>.card,.stackc{min-height:0}
 .home .card .scrl{overflow:auto;flex:1;min-height:0;margin-right:-8px;padding-right:8px}
 .stackc .card:last-child{flex:1;min-height:0}
+.stackc .card.wxc{flex:none}
 }
 @media (max-width:1000px) and (min-width:701px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.home>.stackc:nth-child(3){grid-column:span 2}#view.fit{overflow:auto}.home{height:auto}}
 @media (max-width:700px){.home{grid-template-columns:minmax(0,1fr)}}
@@ -446,6 +449,7 @@ S.cals.forEach(c=>{if(c.name==='Saras kalender')c.name='Johannas kalender';});
 const saveLocal=()=>{try{localStorage.setItem('familjeappen-v1',JSON.stringify(S));}catch(e){}};
 const save=()=>{saveLocal();cloudSync();};
 const ui={wk:0,mo:0,mat:0,edit:null,pick:[],undo:null,resetArm:false,unlocked:false,pinIn:'',pinErr:false};
+if(!S.wxOn){S.wxOn=1;const vt=S.tiles.filter(t=>t.id==='vader')[0];if(vt){vt.on=true;vt.col=2;S.tiles.splice(S.tiles.indexOf(vt),1);const ii=S.tiles.findIndex(t=>t.col===2);S.tiles.splice(ii<0?S.tiles.length:ii,0,vt);}}
 const TILES={drop:'Lämna och hämta',idag:'Idag',veckan:'Veckan',inkop:'Inköpslistan',mat:'Veckans mat',vader:'Väder'};
 const SOURCES=['Edlevo','SchoolSoft','Unikum','IST','Skola24','InfoMentor','Vklass','laget.se','SportAdmin','Google Kalender','iCloud','Outlook','Annan iCal-länk'];
 const mem=id=>S.members.filter(m=>m.id===id)[0];
@@ -482,7 +486,7 @@ function lhMini(id,lab){const m=mem(id);if(id==='-')return '';return '<span clas
 function chip(e,s){if(typeof s!=='string')s='';const t=tint(e);const w=who(e);let lh='';if(s){const j=jobs(s).filter(x=>x.key==='ev-'+e.id)[0];if(j&&!j.off)lh='<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>';}
   return '<button class="chip" data-act="ev" data-id="'+e.id+'" style="background:'+t[0]+';border-color:'+t[1]+'">'+(e.time?'<b>'+e.time+'</b>':'')+'<span class="tt">'+esc(e.title)+'</span><span class="dots">'+w.map(m=>'<i style="background:'+grad(m.color)+'"></i>').join('')+'</span>'+lh+'</button>';}
 
-function header(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
+function header(){const n=new Date();wxHead();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
   $('#today').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()];$('#week').textContent='Vecka '+isoWk(n);
   $('#famRow').innerHTML=fam().map(m=>av(m,36)).join('');
   $('#nclock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());$('#ndate').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()];
@@ -511,17 +515,87 @@ function shopList(compact){const open=S.shop.filter(x=>!x.done);const done=S.sho
   return h;}
 const addForm=id=>'<form class="addrow" data-form="shop"><input type="text" id="'+id+'" placeholder="Lägg till vara…" autocomplete="off" aria-label="Ny vara"><button class="btn p" type="submit" aria-label="Lägg till" style="padding:0 12px"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>';
 
+// ---------- Väder (SMHI, prognosmodellen SNOW) ----------
+const WXDEF={name:'Alingsås',lat:57.93,lon:12.53};
+if(!S.wx||typeof S.wx.lat!=='number')S.wx={name:WXDEF.name,lat:WXDEF.lat,lon:WXDEF.lon};
+const WXT=['','Klart','Nästan klart','Växlande molnighet','Halvklart','Molnigt','Mulet','Dimma','Lätta regnskurar','Regnskurar','Kraftiga regnskurar','Åska','Lätta byar av snöblandat regn','Byar av snöblandat regn','Kraftiga byar av snöblandat regn','Lätta snöbyar','Snöbyar','Kraftiga snöbyar','Lätt regn','Regn','Kraftigt regn','Åska','Lätt snöblandat regn','Snöblandat regn','Kraftigt snöblandat regn','Lätt snöfall','Snöfall','Kraftigt snöfall'];
+const WX={data:null,at:0,key:'',err:null,busy:false};
+try{const c=JSON.parse(localStorage.getItem('lagistik_wx')||'null');if(c&&c.key&&Array.isArray(c.data)){WX.data=c.data;WX.at=c.at;WX.key=c.key;}}catch(e){}
+const wxKey=()=>(+S.wx.lat).toFixed(2)+','+(+S.wx.lon).toFixed(2);
+const wxFr=p=>{const f=p.fr==null?0:p.fr;return f>1?f/100:f;};
+async function wxLoad(force){if(WX.busy)return;if(!force&&WX.data&&WX.key===wxKey()&&Date.now()-WX.at<30*60000)return;
+  if(window.__LAGISTIK_TEST&&!window.__LAGISTIK_WX)return;WX.busy=true;
+  try{const u=window.__LAGISTIK_WX||('https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/'+(+S.wx.lon).toFixed(4)+'/lat/'+(+S.wx.lat).toFixed(4)+'/data.json?parameters=air_temperature,wind_speed,symbol_code,precipitation_amount_mean,probability_of_frozen_precipitation');
+    const r=await fetch(u);if(!r.ok)throw new Error('SMHI svarade '+r.status);const j=await r.json();
+    const ts=(j.timeSeries||[]).map(x=>{const d=x.data||{};const v=k=>(d[k]==null||d[k]===9999||d[k]===-9)?null:d[k];
+      return {t:Date.parse(x.time||x.validTime),temp:v('air_temperature'),wind:v('wind_speed'),sym:v('symbol_code'),pr:v('precipitation_amount_mean'),fr:v('probability_of_frozen_precipitation')};}).filter(x=>x.temp!=null&&!isNaN(x.t));
+    if(!ts.length)throw new Error('Ingen prognos');
+    WX.data=ts;WX.at=Date.now();WX.key=wxKey();WX.err=null;
+    try{localStorage.setItem('lagistik_wx',JSON.stringify({data:ts,at:WX.at,key:WX.key}));}catch(e){}}
+  catch(e){WX.err=String(e&&e.message||e);}
+  WX.busy=false;softRender();wxHead();}
+const wxPts=()=>WX.data&&WX.key===wxKey()?WX.data:null;
+function wxNight(t){const d=new Date(t),h=d.getHours(),m=d.getMonth();const w=m<=2||m>=9;return w?(h<7||h>=17):(h<5||h>=22);}
+function wxIcon(sym,sz,t){sz=sz||24;const c=x=>'<path class="wc" d="'+x+'"/>';
+  const CL='M6.5 19h11a4.5 4.5 0 00.5-9 6 6 0 00-11.6 1.5A3.75 3.75 0 006.5 19z',CU='M6.5 15h11a4.5 4.5 0 00.5-9 6 6 0 00-11.6 1.5A3.75 3.75 0 006.5 15z';
+  const night=t!=null&&wxNight(t);let b='';
+  if(sym==null)b='';
+  else if(sym<=2)b=night?'<path class="ws" d="M19.5 14.5A8 8 0 119.5 4.5a6.5 6.5 0 0010 10z"/>':'<circle class="ws" cx="12" cy="12" r="4"/><path class="ws" d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>';
+  else if(sym<=4)b=(night?'<path class="ws" d="M11 4.5A4.5 4.5 0 004.2 9a4 4 0 006.8-4.5z"/>':'<path class="ws" d="M8 2.5v1.5M3.8 4.3l1 1M2.5 8.5H4M12.2 4.3l-1 1"/><path class="ws" d="M5.2 11a4 4 0 016.4-4.6"/>')+c('M9.5 20h8.5a4 4 0 00.4-8 5 5 0 00-9.6 1.4A3.3 3.3 0 009.5 20z');
+  else if(sym<=6)b=c(CL);
+  else if(sym===7)b=c('M4 8h16M3 12h18M4 16h16M7 20h10');
+  else if(sym===11||sym===21)b=c(CU)+'<path class="ws" d="M12.5 15l-2 3.5h3l-2 3.5"/>';
+  else if((sym>=12&&sym<=14)||(sym>=22&&sym<=24))b=c(CU)+'<path class="wr" d="M8.5 18l-1 2.5M15.5 18l-1 2.5"/><circle class="wf" cx="12" cy="20" r="1"/>';
+  else if((sym>=15&&sym<=17)||sym>=25)b=c(CU)+'<circle class="wf" cx="8" cy="18.5" r="1"/><circle class="wf" cx="12" cy="20.5" r="1"/><circle class="wf" cx="16" cy="18.5" r="1"/>';
+  else b=c(CU)+'<path class="wr" d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>';
+  return '<svg class="i wxi" width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" role="img" aria-label="'+esc(WXT[sym]||'Väder')+'">'+b+'</svg>';}
+function wxDay(s){const P=wxPts();if(!P)return null;const pts=P.filter(p=>ds(new Date(p.t))===s);if(!pts.length)return null;
+  let mx=-99,mn=99,pr=0;pts.forEach(p=>{if(p.temp>mx)mx=p.temp;if(p.temp<mn)mn=p.temp;pr+=p.pr||0;});
+  const dist=p=>Math.abs(new Date(p.t).getHours()-13);let best=pts[0];pts.forEach(p=>{if(dist(p)<dist(best))best=p;});
+  return {max:Math.round(mx),min:Math.round(mn),pr:Math.round(pr*10)/10,sym:best.sym};}
+function wxNow(){const P=wxPts();if(!P)return null;const n=Date.now();let best=null;P.forEach(p=>{if(!best||Math.abs(p.t-n)<Math.abs(best.t-n))best=p;});return best&&Math.abs(best.t-n)<3*3600000?best:null;}
+function wxTip(){const P=wxPts();if(!P)return '';const now=new Date();let base=now,lbl='idag';if(now.getHours()>=17){base=addD(now,1);lbl='i morgon';}
+  const s=ds(base);const pts=P.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=17;});if(!pts.length)return '';
+  let mn=99,wind=0;pts.forEach(p=>{if(p.temp<mn)mn=p.temp;if((p.wind||0)>wind)wind=p.wind||0;});
+  const wet=pts.filter(p=>(p.pr||0)>=0.2);const snow=wet.some(p=>wxFr(p)>=0.5),rain=wet.some(p=>wxFr(p)<0.5);const t=[];
+  if(snow&&mn<=1)t.push('Snöställ');else if(rain||snow)t.push('Regnkläder');
+  if(mn<=0)t.push('Vantar och mössa');else if(mn<=6)t.push('Varm jacka');
+  if(wind>=10)t.push('Blåsigt');
+  if(!t.length)t.push(mn>=15?'Lätta kläder':'Vanliga kläder');
+  return '<div class="wxtip"><b>Klädtips '+lbl+'</b>'+t.map(x=>'<span>'+x+'</span>').join('')+'</div>';}
+function wxMini(s){const d=wxDay(s);if(!d)return '';return '<span class="wxd" title="'+esc(WXT[d.sym]||'')+'">'+wxIcon(d.sym,18)+d.max+'°</span>';}
+function wxHead(){const el=document.getElementById('hwx');if(!el)return;const now=wxNow();if(!now){el.style.display='none';return;}
+  const tm=wxDay(ds(addD(new Date(),1)));const ev=(wxPts()||[]).filter(p=>{const d=new Date(p.t);return ds(d)===ds(new Date())&&d.getHours()===20;})[0];
+  const rain=tm&&tm.pr>=1?(tm.sym>=15&&(tm.sym<=17||tm.sym>=25)?' snö':' regn'):'';
+  const h=wxIcon(now.sym,34,now.t)+'<div class="deg">'+Math.round(now.temp)+'°</div><div class="tx">'+esc(WXT[now.sym]||'')+', '+esc(S.wx.name||'')+'<span class="tx2"><br>'+((ev&&new Date().getHours()<20?'Ikväll '+Math.round(ev.temp)+'° · ':'')+(tm?'i morgon '+tm.max+'°'+rain:'')).replace(/^i/,'I')+'</span></div>';
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}el.style.display='';}
+function wxCard(){const P=wxPts();const nm=esc(S.wx.name||'Väder');
+  if(!P)return '<div class="card"><h2>Väder<span class="n">'+nm+'</span></h2><div class="empty">'+(WX.err?'Vädret kunde inte hämtas just nu. Försöker igen snart.':'Hämtar väder från SMHI …')+'</div></div>';
+  const now=wxNow();const n=Date.now();
+  const hrs=P.filter(p=>p.t>n-1800000&&p.t<n+13*3600000).filter((p,i)=>i%2===0).slice(0,6);
+  const days=[];for(let i=0;i<5;i++){const d=addD(new Date(),i);const w=wxDay(ds(d));if(w)days.push([i===0?'Idag':DS[wd(d)],w]);}
+  const top=now?'<div class="wxnow">'+wxIcon(now.sym,54,now.t)+'<b>'+Math.round(now.temp)+'°</b><span><span class="wxs">'+esc(WXT[now.sym]||'')+'</span><span class="small">Vind '+Math.round(now.wind||0)+' m/s</span></span></div>':'';
+  const hh=hrs.length?'<div class="wxh">'+hrs.map(p=>{const d=new Date(p.t);return '<div><span class="small">'+pad(d.getHours())+'</span>'+wxIcon(p.sym,22,p.t)+'<b>'+Math.round(p.temp)+'°</b>'+((p.pr||0)>=0.1?'<span class="wxp">'+(Math.round(p.pr*10)/10).toString().replace('.',',')+' mm</span>':'<span class="wxp">&nbsp;</span>')+'</div>';}).join('')+'</div>':'';
+  const dd='<div class="fc">'+days.map(x=>'<div><span class="small">'+x[0]+'</span>'+wxIcon(x[1].sym,24)+'<b>'+x[1].max+'°</b><span class="small">'+x[1].min+'°</span></div>').join('')+'</div>';
+  const at=new Date(WX.at);
+  return '<div class="card wxc"><h2>Väder<span class="n">'+nm+'</span></h2>'+top+wxTip()+hh+dd+'<div class="note">Källa: SMHI · hämtat '+pad(at.getHours())+':'+pad(at.getMinutes())+'</div></div>';}
+setInterval(()=>{if(!document.hidden)wxLoad();},5*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad();});
+
+const WXP=[['Alingsås',57.93,12.53],['Borås',57.72,12.94],['Göteborg',57.71,11.97],['Herrljunga',58.08,13.02],['Kungälv',57.87,11.98],['Lerum',57.77,12.27],['Partille',57.74,12.11],['Stenungsund',58.07,11.82],['Trollhättan',58.28,12.29],['Vårgårda',58.03,12.81]];
+function wxSet(card){const pre=WXP.some(x=>x[0]===S.wx.name&&x[1]===S.wx.lat);
+  return card('Väder','Vädret hämtas från SMHI och gäller hela familjen. Välj ort eller använd platsen där enheten är just nu.','<div class="fld"><label for="wx-p">Ort</label><select id="wx-p" data-ch="wxp">'+(pre?'':'<option value="" selected>'+esc(S.wx.name)+' (egen plats)</option>')+WXP.map(x=>'<option value="'+esc(x[0])+'"'+(pre&&x[0]===S.wx.name?' selected':'')+'>'+esc(x[0])+'</option>').join('')+'</select></div><button class="btn" data-act="wxgeo">Använd min nuvarande plats</button>'+(WX.err?'<p class="small" style="color:var(--warn)">Senaste försöket: '+esc(WX.err)+'</p>':''));}
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelser och väder är påhittade.')+' Version 5.3</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 5.4</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
-    days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
+    days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
   T.inkop=()=>'<div class="card"><h2>Inköpslistan<span class="n">'+S.shop.filter(x=>!x.done).length+' kvar</span></h2>'+addForm('qadd')+'<div class="scrl">'+shopList(true)+'</div></div>';
   T.mat=()=>{let r='';for(let i=0;i<7;i++){const s=ds(addD(m,i));r+='<div class="mline'+(s===today?' today':'')+'"><span>'+DS[i]+'</span>'+esc(S.meals[s]||'–')+'</div>';}return '<div class="card"><h2>Veckans mat</h2><div class="scrl">'+r+'</div></div>';};
-  T.vader=()=>'<div class="card"><h2>Väder<span class="n">Alingsås (exempel)</span></h2><div class="fc">'+[['Idag','2°','Halvklart'],['Tis','4°','Regn'],['Ons','3°','Mulet'],['Tor','1°','Sol'],['Fre','-1°','Frost']].map(x=>'<div><span class="small">'+x[0]+'</span><b>'+x[1]+'</b><span class="small">'+x[2]+'</span></div>').join('')+'</div></div>';
+  T.vader=()=>wxCard();
   const cols=[[],[],[]];S.tiles.forEach(t=>{if(t.on&&T[t.id])cols[t.col].push(T[t.id]());});
   const W=['minmax(0,1fr)','minmax(0,1.25fr)','minmax(0,.95fr)'];const used=[0,1,2].filter(i=>cols[i].length);
   const ban=(CLOUD&&ui.demo&&C.state!=='in')?'<div class="card lban"><span><b>Du testar med exempeldata</b><span class="small" style="display:block">Logga in för att dela kalender, lämna och hämta, mat och inköpslistan med familjen.</span></span><button class="btn p" data-act="login">Logga in med Google</button></div>':'';
@@ -545,7 +619,7 @@ VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+u
 
 VK.lista=()=>{const n=new Date();const today=ds(n);let h='<div class="vh"><h1>Kommande</h1><span class="mut">14 dagar framåt</span></div><div class="card">';
   for(let i=0;i<14;i++){const d=addD(n,i);const s=ds(d);const e=evs(s);const jb=jobs(s);
-    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b></div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="lj"><b>'+esc(j.name)+'</b>'+(j.off?'<span>ingen idag</span>':'<span class="lhr">'+lhMini(j.l,'L')+(j.lt?'<span class="lt">'+j.lt+'</span>':'')+lhMini(j.h,'H')+(j.ht?'<span class="lt">'+j.ht+'</span>':'')+'</span>')+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
+    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="lj"><b>'+esc(j.name)+'</b>'+(j.off?'<span>ingen idag</span>':'<span class="lhr">'+lhMini(j.l,'L')+(j.lt?'<span class="lt">'+j.lt+'</span>':'')+lhMini(j.h,'H')+(j.ht?'<span class="lt">'+j.ht+'</span>':'')+'</span>')+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
   return h+'</div>';};
 V.kalender=()=>{const c=VK[S.cal]?S.cal:'vecka';const seg='<div class="seg" role="tablist" aria-label="Välj vy">'+[['vecka','Vecka'],['manad','Månad'],['lista','Lista']].map(o=>'<button data-act="cal" data-v="'+o[0]+'" class="'+(c===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>';
   return VK[c]().replace('</h1>','</h1>'+seg);};
@@ -579,7 +653,7 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
   const SEC={
     konto:['Konto',konto],
     lh:['Lämna och hämta',()=>card('Lämna och hämta','Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.',pl+'<button class="btn" data-act="padd">+ Lägg till plats</button>')],
-    hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)],
+    hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)+wxSet(card)],
     kal:['Kalendrar',()=>gcard()+card('Andra kalendrar (skola, förening)','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
     butik:['Butiken',()=>card('Butikens ordning','Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.',S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join(''))],
     utse:['Utseende',()=>card('Utseende','Automatiskt följer enhetens ljusa och mörka läge.','<div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>')],
@@ -635,7 +709,7 @@ const COLS=[
   {t:'job_overrides',list:()=>Object.keys(S.ovr).map(k=>{const i=k.lastIndexOf('|');return {job_key:k.slice(0,i),date:k.slice(i+1),data:S.ovr[k]};}),key:o=>o.job_key+'|'+o.date,oldKey:o=>o.job_key+'|'+o.date,conflict:'household_id,job_key,date',
     delq:(q,k)=>{const i=k.lastIndexOf('|');return q.eq('job_key',k.slice(0,i)).eq('date',k.slice(i+1));},
     from:r=>({job_key:r.job_key,date:r.date,data:r.data||{}}),to:o=>({household_id:C.hid,job_key:o.job_key,date:o.date,data:o.data}),put:o=>{S.ovr[o.job_key+'|'+o.date]=o.data;},remove:k=>{delete S.ovr[k];}}];
-const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals});
+const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals,wx:S.wx});
 function setStatus(s){C.status=s;const b=$('#cloudBtn');if(b)b.innerHTML=cloudBtnHtml();}
 function cloudSync(){if(!C.on||!C.hid)return;clearTimeout(C.timer);C.timer=setTimeout(doSync,300);}
 async function doSync(){if(!C.on)return;if(C.busy){C.again=true;return;}C.busy=true;let fail=null;
@@ -677,7 +751,7 @@ window.addEventListener('pageshow',()=>{if(C.on)cloudRefresh('pageshow');});
 async function cloudLoad(){const hid=C.hid;const q=t=>C.sb.from(t).select('*').eq('household_id',hid);
   const res=await Promise.all([C.sb.from('households').select('*').eq('id',hid).single(),q('members').order('sort'),q('places').order('sort'),q('shop_items').order('created_at',{ascending:false}),(C.v3?q('events').eq('deleted',false):q('events')),q('meals'),q('job_overrides')]);
   for(const r of res){if(r.error)throw r.error;}
-  const st=res[0].data.settings||{};['cats','quick','favs','cals'].forEach(k=>{if(st[k])S[k]=st[k];});S.hname=res[0].data.name||'';S.isCloud=true;
+  const st=res[0].data.settings||{};['cats','quick','favs','cals','wx'].forEach(k=>{if(st[k])S[k]=st[k];});wxLoad();S.hname=res[0].data.name||'';S.isCloud=true;
   S.members=res[1].data.map(COLS[0].from);S.places=res[2].data.map(COLS[1].from);S.shop=res[3].data.map(COLS[2].from);S.events=res[4].data.map(COLS[3].from);
   S.meals={};res[5].data.forEach(r=>{S.meals[r.date]=r.dish;});S.ovr={};res[6].data.forEach(r=>{S.ovr[r.job_key+'|'+r.date]=r.data||{};});
   C.sent={};COLS.forEach(col=>col.list().forEach(it=>{C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}));C.sent.settings=JSON.stringify(shared());C.sent.hname=S.hname;
@@ -687,7 +761,7 @@ function cloudSubscribe(){if(C.ch)C.sb.removeChannel(C.ch);const ch=C.sb.channel
     ch.on('postgres_changes',{event:'INSERT',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'DELETE',schema:'public',table:col.t},p=>{if(p.old&&p.old.household_id&&p.old.household_id!==C.hid)return;applyRemote(col,p.old,true);});});
-  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals'].forEach(k=>{if(st[k])S[k]=st[k];});C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
+  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals','wx'].forEach(k=>{if(st[k])S[k]=st[k];});wxLoad();C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
   C.rt='CONNECTING';ch.subscribe((st,err)=>{C.rt=st;if(err)C.rtErr=String(err&&err.message||err);if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(C.rtRetry);C.rtRetry=setTimeout(()=>{if(C.on&&!document.hidden)cloudSubscribe();},15000);}});C.ch=ch;}
 function applyRemote(col,row,del){if(!row)return;if(!del&&col.t==='events'&&row.deleted){del=true;}if(del){const k=col.oldKey(row);if(k==null)return;col.remove(String(k));delete C.sent[col.t+':'+k];}
   else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
@@ -778,6 +852,7 @@ const A={
   logout:()=>{cloudLogout();},
   cloudbtn:()=>{if(C.state==='out')cloudLogin();else{S.setTab='konto';location.hash='installningar';render();}},
   stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
+  wxgeo:()=>{if(!navigator.geolocation){toast('Enheten kan inte dela sin plats',null);return;}toast('Hämtar plats …',null);navigator.geolocation.getCurrentPosition(p=>{S.wx={name:'Hemma',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100};go();wxLoad(true);toast('Vädret gäller nu din plats',null);},()=>toast('Kunde inte hämta platsen. Tillåt plats för sidan och försök igen.',null),{timeout:15000,maximumAge:600000});},
   tcol:t=>{S.tiles[+t.dataset.i].col=+t.dataset.v;go();},
   tmove:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.tiles.length)return;const x=S.tiles[i];S.tiles[i]=S.tiles[j];S.tiles[j]=x;go();},
   cdel:t=>{const old=S.cals.slice();S.cals=S.cals.filter(c=>c.id!==t.dataset.id);go();toast('Kalendern togs bort',()=>{S.cals=old;});},
@@ -841,6 +916,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='sadd'&&$('#hint'))$('#hint').textContent=t.value.trim()?'Hamnar under: '+guess(t.value):'Hamnar automatiskt i rätt avdelning.';});
 document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dataset.ch;if(!k)return;
   if(k==='meal'){S.meals[t.dataset.date]=t.value.trim();save();return;}
+  if(k==='wxp'){const x=WXP.filter(y=>y[0]===t.value)[0];if(!x)return;S.wx={name:x[0],lat:x[1],lon:x[2]};go();wxLoad(true);return;}
   if(k==='tile'){S.tiles[+t.dataset.i].on=t.checked;go();return;}
   if(k==='hname'){S.hname=t.value.trim();go();return;}
   if(k==='pname'||k==='pday'){const p=S.places.filter(x=>x.id===t.dataset.id)[0];if(!p)return;if(k==='pname')p.name=t.value.trim()||'Namnlös plats';else{const d=p.days[t.dataset.d];d[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;}go();return;}
@@ -854,6 +930,7 @@ window.addEventListener('hashchange',()=>{$('#modal').classList.remove('on');ren
 let lastDay=ds(new Date());
 setInterval(()=>{if(ds(new Date())!==lastDay){lastDay=ds(new Date());render();}else header();},10000);
 render();
+wxLoad();
 cloudInit();
 })();
 </script>
