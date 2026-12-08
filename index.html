@@ -442,13 +442,14 @@ if(!S||S.v!==1)S=seed();
 S.shop.forEach(x=>{if(/mjölk/i.test(x.name))x.cat=guess(x.name);});
 S.members.forEach(m=>{const i=OLD.indexOf(m.color);if(i>-1)m.color=COLORS[i];const nn={Sara:'Johanna',Ella:'Vilma',Leo:'Valter'}[m.name];if(nn)m.name=nn;});
 
-if(!S.tiles)S.tiles=[{id:'drop',on:true,col:0},{id:'idag',on:true,col:0},{id:'veckan',on:true,col:1},{id:'inkop',on:true,col:2},{id:'mat',on:false,col:2},{id:'vader',on:false,col:0}];
+if(!S.tiles)S.tiles=[{id:'drop',on:true,col:0},{id:'idag',on:true,col:0},{id:'veckan',on:true,col:1},{id:'inkop',on:false,col:2},{id:'mat',on:false,col:2},{id:'vader',on:false,col:0}];
 if(S.pin==null)S.pin='';
 if(!S.cals)S.cals=[{id:uid(),src:'Edlevo',name:'Förskolan',who:['e','l']},{id:uid(),src:'Google Kalender',name:'Johannas kalender',who:['s']},{id:uid(),src:'laget.se',name:'Barnrytmik',who:['e']}];
 S.cals.forEach(c=>{if(c.name==='Saras kalender')c.name='Johannas kalender';});
 const saveLocal=()=>{try{localStorage.setItem('familjeappen-v1',JSON.stringify(S));}catch(e){}};
 const save=()=>{saveLocal();cloudSync();};
 const ui={wk:0,mo:0,mat:0,edit:null,pick:[],undo:null,resetArm:false,unlocked:false,pinIn:'',pinErr:false};
+if(!S.noShop){S.noShop=1;const it=S.tiles.filter(t=>t.id==='inkop')[0];if(it)it.on=false;}
 if(!S.wxOn){S.wxOn=1;const vt=S.tiles.filter(t=>t.id==='vader')[0];if(vt){vt.on=true;vt.col=2;S.tiles.splice(S.tiles.indexOf(vt),1);const ii=S.tiles.findIndex(t=>t.col===2);S.tiles.splice(ii<0?S.tiles.length:ii,0,vt);}}
 const TILES={drop:'Lämna och hämta',idag:'Idag',veckan:'Veckan',inkop:'Inköpslistan',mat:'Veckans mat',vader:'Väder'};
 const SOURCES=['Edlevo','SchoolSoft','Unikum','IST','Skola24','InfoMentor','Vklass','laget.se','SportAdmin','Google Kalender','iCloud','Outlook','Annan iCal-länk'];
@@ -589,7 +590,7 @@ const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 5.4</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version 5.5</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
     days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};

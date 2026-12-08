@@ -24,7 +24,7 @@ with sync_playwright() as p:
     if pg.locator('[data-act=demo]').count():pg.click('[data-act=demo]');pg.wait_for_timeout(500)
     pg.goto(URL+'#hem');pg.wait_for_timeout(700)
     if w==1024:
-      ok(pg.locator('.card.wxc').count()==1,'Väderrutan visas i hemvyn')
+      ok(pg.locator('.card.wxc').count()==1,'Väderrutan visas i hemvyn');ok(pg.locator('.card h2',has_text='Inköpslistan').count()==0,'Inköpslistan inte på hemvyn')
       ok(pg.locator('.wxnow b').count()==1,'Just nu-temperatur: '+(pg.locator('.wxnow b').inner_text() if pg.locator('.wxnow b').count() else '-'))
       ok(pg.locator('.wxh>div').count()==6,'6 timmar framåt')
       ok(pg.locator('.card.wxc .fc>div').count()==5,'5 dagar')
