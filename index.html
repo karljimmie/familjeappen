@@ -57,7 +57,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .av svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .avs{display:flex}
 .avs .av+.av{margin-left:-6px}
-input[type=text],input[type=date],input[type=time],select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px;font-size:16px;width:100%}
+input[type=text],input[type=number],input[type=date],input[type=time],select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px;font-size:16px;width:100%}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;display:block;line-height:44px;color:var(--ink);font-family:inherit}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
 input[type=time]{padding:0 10px}input[type=time]::-webkit-calendar-picker-indicator{margin-left:2px}
@@ -275,6 +275,11 @@ body.mopen main,body.mopen #view,body.mopen #gate{overflow:hidden!important}
 .col.red .ch b{color:var(--warn)}.ch .hol{flex-basis:100%;margin-top:0}
 @media (max-width:700px){.mh{display:none}}
 .holday{display:inline-block;align-self:flex-start;font-size:14px;font-weight:600;color:var(--acc);background:var(--soft);border-radius:999px;padding:3px 12px;margin:-4px 0 8px}.holday.red{color:var(--warn)}
+.wr{display:grid;grid-template-columns:minmax(0,150px) 96px minmax(0,1fr) 40px;gap:6px;align-items:center;margin-bottom:8px}
+.wr>select{grid-column:1;grid-row:1}.wr>.wrv{grid-column:2;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0}.wr>input[type=text]{grid-column:3;grid-row:1}.wr>.wrx{grid-column:4;grid-row:1}
+.wrv input{min-width:0;width:100%;padding:0 8px}.wrv span{color:var(--mut);font-size:14px}
+.wrx{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer}.wrx:hover{background:var(--soft);color:var(--ink)}
+@media (max-width:560px){.wr{grid-template-columns:minmax(0,1fr) 96px 40px;padding-bottom:8px;border-bottom:1px solid var(--line)}.wr>.wrx{grid-column:3}.wr>input[type=text]{grid-column:1/4;grid-row:2}}
 #upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-160%);z-index:70;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:15px;transition:transform .3s;max-width:calc(100vw - 24px)}
 #upd.on{transform:translate(-50%,0)}
 #upd span{flex:1;min-width:0;line-height:1.3}#upd .btn{flex:none;white-space:nowrap}
@@ -650,19 +655,40 @@ async function pushOff(){if(!P.sub)return;const ep=P.sub.endpoint;try{await pcal
 async function pushTest(){if(!P.sub)return;try{await pcall('test',{endpoint:P.sub.endpoint});toast('Testavisering skickad',null);}catch(e){toast('Kunde inte skicka: '+(e.message||e),null);}}
 function pushPrefs(){try{localStorage.setItem('lagistik_push',JSON.stringify(P.prefs));}catch(e){}
   clearTimeout(P.pt);P.pt=setTimeout(()=>{if(P.sub&&C.on)pcall('prefs',{endpoint:P.sub.endpoint,prefs:P.prefs}).catch(e=>toast('Kunde inte spara: '+(e.message||e),null));},600);}
-function wxTips(s){const P0=wxPts();if(!P0)return [];const pts=P0.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=17;});if(!pts.length)return [];
-  let mn=99,wind=0;pts.forEach(p=>{if(p.temp<mn)mn=p.temp;if((p.wind||0)>wind)wind=p.wind||0;});
-  const wet=pts.filter(p=>(p.pr||0)>=0.2);const snow=wet.some(p=>wxFr(p)>=0.5),rain=wet.some(p=>wxFr(p)<0.5);const t=[];
-  if(snow&&mn<=1)t.push('Snöställ');else if(rain||snow)t.push('Regnkläder');
-  if(mn<=0)t.push('Vantar och mössa');else if(mn<=6)t.push('Varm jacka');
-  if(wind>=10)t.push('Blåsigt');
-  if(!t.length)t.push(mn>=15?'Lätta kläder':'Vanliga kläder');return t;}
+const WXR0=[{c:'snow',t:'Snöställ'},{c:'rain',t:'Regnkläder'},{c:'cold',v:0,t:'Vantar och mössa'},{c:'cold',v:6,t:'Varm jacka'},{c:'wind',v:10,t:'Blåsigt'},{c:'warm',v:15,t:'Lätta kläder'}];
+const wxRules=()=>Array.isArray(S.wxr)?S.wxr:WXR0;
+function wxCond(pts){if(!pts||!pts.length)return null;let mn=99,mx=-99,wind=0,rain=false,snow=false;
+  pts.forEach(p=>{if(p.temp<mn)mn=p.temp;if(p.temp>mx)mx=p.temp;if((p.wind||0)>wind)wind=p.wind||0;if((p.pr||0)>=0.2){if(wxFr(p)>=0.5&&p.temp<=1)snow=true;else rain=true;}});
+  return {mn:mn,mx:mx,wind:wind,rain:rain,snow:snow};}
+function wxRuleTexts(c){if(!c)return [];const out=[];wxRules().forEach(r=>{const v=+r.v;
+  const hit=r.c==='rain'?c.rain:r.c==='snow'?c.snow:r.c==='cold'?c.mn<=v:r.c==='warm'?c.mx>=v:r.c==='wind'?c.wind>=v:false;
+  if(hit&&r.t&&out.indexOf(r.t)<0)out.push(r.t);});return out;}
+function wxTips(s){const P0=wxPts();if(!P0)return [];const c=wxCond(P0.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=17;}));
+  if(!c)return [];const t=wxRuleTexts(c);return t.length?t:['Vanliga kläder'];}
+// Väder vid en viss tid (för påminnelser)
+function wxLine(atIso,endIso){const P0=wxPts();if(!P0||!atIso)return '';const a=Date.parse(atIso),b=endIso?Date.parse(endIso):a+3600000;
+  const pts=P0.filter(p=>p.t>=a-3600000&&p.t<=b);const c=wxCond(pts);if(!c)return '';
+  let near=pts[0];pts.forEach(p=>{if(Math.abs(p.t-a)<Math.abs(near.t-a))near=p;});
+  const t=wxRuleTexts(c);const head=c.snow?'Snö väntas, '+Math.round(near.temp)+'°':c.rain?'Regn väntas, '+Math.round(near.temp)+'°':Math.round(near.temp)+'°, '+(WXT[near.sym]||'').toLowerCase();
+  return head+(t.length?' – '+t.map(x=>x.toLowerCase()).join(', '):'');}
+// Regn eller snö under dagen, och vad det påverkar
+function wxRainNote(s,id){const P0=wxPts();if(!P0)return '';const rp=P0.filter(p=>{const d=new Date(p.t);return ds(d)===s&&d.getHours()>=7&&d.getHours()<=20&&(p.pr||0)>=0.2;})[0];if(!rp)return '';
+  const hh=new Date(rp.t).getHours();const sn=wxFr(rp)>=0.5&&rp.temp<=1;let nx=null;const hr=t=>+String(t).slice(0,2);
+  jobs(s).forEach(j=>{if(j.off)return;[['l','lt','lämningen'],['h','ht','hämtningen']].forEach(x=>{const t=j[x[1]];if(j[x[0]]===id&&t&&hr(t)>=hh&&(!nx||t<nx.t))nx={t:t,n:x[2]};});});
+  evs(s).forEach(e=>{if(e.time&&hr(e.time)>=hh&&e.who.indexOf(id)>-1&&(!nx||e.time<nx.t))nx={t:e.time,n:e.title};});
+  return (sn?'Snö':'Regn')+' från kl '+pad(hh)+(nx?' – tänk på det vid '+nx.n+' '+nx.t:'');}
+function wxRulesCard(card){const RC=[['rain','Regn'],['snow','Snö'],['cold','Kallt, högst'],['warm','Varmt, minst'],['wind','Blåsigt, minst']];
+  const X='<svg class="i" width="18" height="18" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const rows=wxRules().map((r,i)=>'<div class="wr"><select data-ch="wr" data-i="'+i+'" data-f="c" aria-label="Villkor">'+RC.map(o=>'<option value="'+o[0]+'"'+(r.c===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+
+    (r.c==='rain'||r.c==='snow'?'<span class="wrv"></span>':'<span class="wrv"><input type="number" inputmode="decimal" data-ch="wr" data-i="'+i+'" data-f="v" value="'+(r.v==null?'':r.v)+'" aria-label="Gräns"><span>'+(r.c==='wind'?'m/s':'°')+'</span></span>')+
+    '<button type="button" class="wrx" data-act="wrdel" data-i="'+i+'" aria-label="Ta bort">'+X+'</button><input type="text" data-ch="wr" data-i="'+i+'" data-f="t" value="'+esc(r.t||'')+'" placeholder="Vad ska appen föreslå?" aria-label="Förslag"></div>').join('');
+  return card('Klädtips','Bestäm vad appen föreslår. Gäller båda barnen och syns i väderrutan, morgonsammanfattningen och påminnelserna. Passar inget står det Vanliga kläder.',rows+'<div class="pbtn"><button class="btn" data-act="wradd">+ Lägg till regel</button><button class="btn g" data-act="wrreset">Återställ förslagen</button></div>');}
 function morningText(s,id){const L=[];if(hol(s))L.push('Idag: '+hol(s).n);const nm=x=>{if(x===id)return 'Du';const m=mem(x);return m?m.name:'';};
   jobs(s).forEach(j=>{if(j.off)return;const kt=nameList(j.kids)||j.name;
     if(j.l&&j.l!=='-'&&mem(j.l))L.push(nm(j.l)+' lämnar '+kt+(j.lt?' '+j.lt:''));
     if(j.h&&j.h!=='-'&&mem(j.h))L.push(nm(j.h)+' hämtar '+kt+(j.ht?' '+j.ht:''));});
   evs(s).forEach(e=>{L.push((e.time?e.time+(e.et?'–'+e.et:''):'Heldag')+' '+e.title);});
-  const w=wxDay(s);if(w){const t=wxTips(s);L.push(w.max+'° '+(WXT[w.sym]||'').toLowerCase()+(t.length?' · '+t.join(', '):''));}
+  const w=wxDay(s);if(w){const t=wxTips(s);L.push(w.max+'° '+(WXT[w.sym]||'').toLowerCase()+(t.length?' · '+t.join(', '):''));const rn=wxRainNote(s,id);if(rn)L.push(rn);}
   return L.slice(0,9).join('\n')||'Inget särskilt inplanerat. Ha en fin dag!';}
 function pushItems(){const out=[];const now=Date.now();const ad=adults();
   const isAd=id=>{const m=mem(id);return !!(m&&!m.kid);};
@@ -670,9 +696,9 @@ function pushItems(){const out=[];const now=Date.now();const ad=adults();
   for(let i=0;i<3;i++){const s=ds(addD(new Date(),i));const busy={};
     jobs(s).forEach(j=>{if(j.off)return;[['l','lt','lämnar'],['h','ht','hämtar']].forEach(x=>{const w=j[x[0]],t=j[x[1]];if(!w||w==='-'||!/^\d\d:\d\d$/.test(t||'')||!isAd(w))return;
       if(j.key.indexOf('ev-')===0)busy[j.key.slice(3)+'|'+w]=1;
-      const kt=nameList(j.kids);const hm=mem(w);const info=[j.pnote,j.dnote].filter(Boolean).join(' · ');const bd=hm&&hm.helper?[j.name,S.hname].filter(Boolean).join(' · ')+(info?'\n'+info:''):(kt?j.name:'')+(j.dnote?(kt?'\n':'')+j.dnote:'');out.push({key:x[0]+'|'+j.key+'|'+s+'|'+w+'|'+t,member_id:w,kind:'job',day:s,at:at(s,t),title:kt?'Du '+x[2]+' '+kt+' kl '+t:j.name+': du '+x[2]+' kl '+t,body:bd});});});
+      const kt=nameList(j.kids);const hm=mem(w);const info=[j.pnote,j.dnote].filter(Boolean).join(' · ');const wl=wxLine(at(s,t));const bd=(hm&&hm.helper?[j.name,S.hname].filter(Boolean).join(' · ')+(info?'\n'+info:''):(kt?j.name:'')+(j.dnote?(kt?'\n':'')+j.dnote:''))+(wl?'\n'+wl:'');out.push({key:x[0]+'|'+j.key+'|'+s+'|'+w+'|'+t,member_id:w,kind:'job',day:s,at:at(s,t),title:kt?'Du '+x[2]+' '+kt+' kl '+t:j.name+': du '+x[2]+' kl '+t,body:bd});});});
     evs(s).forEach(e=>{if(!/^\d\d:\d\d$/.test(e.time||''))return;let w=e.who.filter(isAd);if(!w.length)w=ad.map(m=>m.id);
-      w.forEach(id=>{if(busy[e.id+'|'+id])return;const oth=e.who.filter(x=>x!==id);out.push({key:'e|'+e.id+'|'+s+'|'+id+'|'+e.time,member_id:id,kind:'event',day:s,at:at(s,e.time),title:e.title+' kl '+e.time,body:oth.length?'Med '+nameList(oth):''});});});
+      w.forEach(id=>{if(busy[e.id+'|'+id])return;const oth=e.who.filter(x=>x!==id);const wl=wxLine(at(s,e.time),/^\d\d:\d\d$/.test(e.et||'')?at(s,e.et):null);out.push({key:'e|'+e.id+'|'+s+'|'+id+'|'+e.time,member_id:id,kind:'event',day:s,at:at(s,e.time),title:e.title+' kl '+e.time,body:[oth.length?'Med '+nameList(oth):'',wl].filter(Boolean).join('\n')});});});
     ad.forEach(m=>out.push({key:'m|'+s+'|'+m.id,member_id:m.id,kind:'morning',day:s,at:null,title:'God morgon '+m.name+'!',body:morningText(s,m.id)}));}
   return out.filter(x=>!x.at||Date.parse(x.at)>now-3600000);}
 async function pushQueue(force){if(!C.on||!C.hid||C.noPush||!myEditor())return;if(P.qBusy){P.qAgain=true;return;}const items=pushItems();const h=JSON.stringify(items);if(!force&&h===P.qHash)return;P.qBusy=true;
@@ -728,7 +754,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.5';
+const APPV='7.6';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -895,7 +921,7 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
   const SEC={
     konto:['Konto',konto],
     lh:['Lämna och hämta',()=>card('Lämna och hämta','Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.',pl+'<button class="btn" data-act="padd">+ Lägg till plats</button>')],
-    hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)+wxSet(card)],
+    hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)+wxSet(card)+wxRulesCard(card)],
     kal:['Kalendrar',()=>gcard()+card('Helgdagar och högtider','Röda dagar, aftnar och högtider som Lucia, Mors dag och Första advent visas i kalendern och på hemvyn. Gäller hela familjen.','<label class="ck"><input type="checkbox" data-ch="hol"'+(S.hol!==false?' checked':'')+'>Visa helgdagar och högtider</label><label class="ck"><input type="checkbox" data-ch="holoff"'+(S.holOff!==false?' checked':'')+(S.hol===false?' disabled':'')+'>Ingen lämning och hämtning på röda dagar, julafton, midsommarafton och nyårsafton</label><p class="small">Vill ni ändå lämna en sådan dag, öppna dagen med Ändra och bocka ur Ingen lämning.</p>')+card('Andra kalendrar (skola, förening)','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
     butik:['Butiken',()=>card('Butikens ordning','Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.',S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join(''))],
     avis:['Aviseringar',()=>{pushPrep();return avisCard(card);}],
@@ -952,7 +978,7 @@ const COLS=[
   {t:'job_overrides',list:()=>Object.keys(S.ovr).map(k=>{const i=k.lastIndexOf('|');return {job_key:k.slice(0,i),date:k.slice(i+1),data:S.ovr[k]};}),key:o=>o.job_key+'|'+o.date,oldKey:o=>o.job_key+'|'+o.date,conflict:'household_id,job_key,date',
     delq:(q,k)=>{const i=k.lastIndexOf('|');return q.eq('job_key',k.slice(0,i)).eq('date',k.slice(i+1));},
     from:r=>({job_key:r.job_key,date:r.date,data:r.data||{}}),to:o=>({household_id:C.hid,job_key:o.job_key,date:o.date,data:o.data}),put:o=>{S.ovr[o.job_key+'|'+o.date]=o.data;},remove:k=>{delete S.ovr[k];}}];
-const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals,wx:S.wx,hol:S.hol!==false,holOff:S.holOff!==false});
+const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals,wx:S.wx,hol:S.hol!==false,holOff:S.holOff!==false,wxr:S.wxr||null});
 function setStatus(s){C.status=s;const b=$('#cloudBtn');if(b)b.innerHTML=cloudBtnHtml();}
 function cloudSync(){if(!C.on||!C.hid)return;clearTimeout(C.timer);C.timer=setTimeout(doSync,300);}
 async function doSync(){if(!C.on)return;if(C.busy){C.again=true;return;}C.busy=true;let fail=null;
@@ -994,7 +1020,7 @@ window.addEventListener('pageshow',()=>{if(C.on)cloudRefresh('pageshow');});
 async function cloudLoad(){const hid=C.hid;const q=t=>C.sb.from(t).select('*').eq('household_id',hid);
   const res=await Promise.all([C.sb.from('households').select('*').eq('id',hid).single(),q('members').order('sort'),q('places').order('sort'),q('shop_items').order('created_at',{ascending:false}),(C.v3?q('events').eq('deleted',false):q('events')),q('meals'),q('job_overrides')]);
   for(const r of res){if(r.error)throw r.error;}
-  const st=res[0].data.settings||{};['cats','quick','favs','cals','wx','hol','holOff'].forEach(k=>{if(k==='hol'||k==='holOff'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();S.hname=res[0].data.name||'';S.isCloud=true;
+  const st=res[0].data.settings||{};['cats','quick','favs','cals','wx','hol','holOff','wxr'].forEach(k=>{if(k==='hol'||k==='holOff'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();S.hname=res[0].data.name||'';S.isCloud=true;
   S.members=res[1].data.map(COLS[0].from);S.places=res[2].data.map(COLS[1].from);S.shop=res[3].data.map(COLS[2].from);S.events=res[4].data.map(COLS[3].from);
   S.meals={};res[5].data.forEach(r=>{S.meals[r.date]=r.dish;});S.ovr={};res[6].data.forEach(r=>{S.ovr[r.job_key+'|'+r.date]=r.data||{};});
   C.sent={};COLS.forEach(col=>col.list().forEach(it=>{C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}));C.sent.settings=JSON.stringify(shared());C.sent.hname=S.hname;
@@ -1004,7 +1030,7 @@ function cloudSubscribe(){if(C.ch)C.sb.removeChannel(C.ch);const ch=C.sb.channel
     ch.on('postgres_changes',{event:'INSERT',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'DELETE',schema:'public',table:col.t},p=>{if(p.old&&p.old.household_id&&p.old.household_id!==C.hid)return;applyRemote(col,p.old,true);});});
-  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals','wx','hol','holOff'].forEach(k=>{if(k==='hol'||k==='holOff'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
+  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals','wx','hol','holOff','wxr'].forEach(k=>{if(k==='hol'||k==='holOff'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
   C.rt='CONNECTING';ch.subscribe((st,err)=>{C.rt=st;if(err)C.rtErr=String(err&&err.message||err);if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(C.rtRetry);C.rtRetry=setTimeout(()=>{if(C.on&&!document.hidden)cloudSubscribe();},15000);}});C.ch=ch;}
 function applyRemote(col,row,del){if(!row)return;if(!del&&col.t==='events'&&row.deleted){del=true;}if(del){const k=col.oldKey(row);if(k==null)return;col.remove(String(k));delete C.sent[col.t+':'+k];}
   else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
@@ -1099,6 +1125,9 @@ const A={
   stab:t=>{S.setTab=t.dataset.v;ui.resetArm=false;go();toTop(false);const n=$('.snav .on');if(n&&n.scrollIntoView)n.scrollIntoView({block:'nearest',inline:'center'});},
   wxgeo:()=>{if(!navigator.geolocation){toast('Enheten kan inte dela sin plats',null);return;}toast('Hämtar plats …',null);navigator.geolocation.getCurrentPosition(p=>{S.wx={name:'Hemma',lat:Math.round(p.coords.latitude*100)/100,lon:Math.round(p.coords.longitude*100)/100};go();wxLoad(true);toast('Vädret gäller nu din plats',null);},()=>toast('Kunde inte hämta platsen. Tillåt plats för sidan och försök igen.',null),{timeout:15000,maximumAge:600000});},
   hdel:t=>helperInvite(t.dataset.id,''),hrefresh:()=>{helperLoad().then(()=>render());},
+  wradd:()=>{S.wxr=wxRules().map(x=>Object.assign({},x)).concat([{c:'cold',v:-5,t:''}]);go();setTimeout(()=>{const l=document.querySelectorAll('.wr input[type=text]');if(l.length)l[l.length-1].focus();},50);},
+  wrdel:t=>{const R=wxRules().map(x=>Object.assign({},x));R.splice(+t.dataset.i,1);S.wxr=R;go();},
+  wrreset:()=>{S.wxr=WXR0.map(x=>Object.assign({},x));go();toast('Klädtipsen är återställda',null);},
   pon:()=>pushOn(),poff:()=>pushOff(),ptest:()=>pushTest(),
   tcol:t=>{S.tiles[+t.dataset.i].col=+t.dataset.v;go();},
   tmove:t=>{const i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=S.tiles.length)return;const x=S.tiles[i];S.tiles[i]=S.tiles[j];S.tiles[j]=x;go();},
@@ -1173,6 +1202,8 @@ document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dat
   if(k==='pp'){P.prefs[t.dataset.k]=t.checked;pushPrefs();return;}
   if(k==='pplead'){P.prefs.lead=+t.value;pushPrefs();return;}
   if(k==='ppmt'){if(/^\d\d:\d\d$/.test(t.value)){P.prefs.mt=t.value;pushPrefs();}return;}
+  if(k==='wr'){const R=wxRules().map(x=>Object.assign({},x));const r=R[+t.dataset.i];if(!r)return;const f=t.dataset.f;
+    if(f==='c'){r.c=t.value;if(r.c==='rain'||r.c==='snow')delete r.v;else if(r.v==null||r.v==='')r.v=r.c==='cold'?5:r.c==='warm'?20:10;}else if(f==='v'){const n=parseFloat(String(t.value).replace(',','.'));if(!isNaN(n))r.v=n;}else r.t=t.value.trim();S.wxr=R;go();return;}
   if(k==='hol'){S.hol=t.checked;go();return;}
   if(k==='holoff'){S.holOff=t.checked;go();return;}
   if(k==='wxp'){const x=WXP.filter(y=>y[0]===t.value)[0];if(!x)return;S.wx={name:x[0],lat:x[1],lon:x[2]};go();wxLoad(true);return;}
