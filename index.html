@@ -268,6 +268,13 @@ body.mopen main,body.mopen #view,body.mopen #gate{overflow:hidden!important}
 .jnote{margin-top:8px;font-size:14px;color:var(--mut);background:var(--soft);border-radius:10px;padding:6px 10px;overflow-wrap:break-word}
 .sheet .two.tt2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .row .t .te{display:block;font-size:13px;font-weight:500;color:var(--mut);letter-spacing:0}
+.hol{display:block;font-size:11px;line-height:1.2;color:var(--acc);font-weight:600;margin-top:3px;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.hol.red{color:var(--warn)}
+.day.red .dn b,.mc.red .dn{color:var(--warn)}
+.mh{display:block;font-size:10px;line-height:1.15;color:var(--warn);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc:not(.red) .mh{color:var(--acc)}.mc.red .mh{color:var(--warn)}
+.col.red .ch b{color:var(--warn)}.ch .hol{flex-basis:100%;margin-top:0}
+@media (max-width:700px){.mh{display:none}}
+.holday{display:inline-block;align-self:flex-start;font-size:14px;font-weight:600;color:var(--acc);background:var(--soft);border-radius:999px;padding:3px 12px;margin:-4px 0 8px}.holday.red{color:var(--warn)}
 #upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-160%);z-index:70;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:15px;transition:transform .3s;max-width:calc(100vw - 24px)}
 #upd.on{transform:translate(-50%,0)}
 #upd span{flex:1;min-width:0;line-height:1.3}#upd .btn{flex:none;white-space:nowrap}
@@ -294,7 +301,7 @@ body.mopen main,body.mopen #view,body.mopen #gate{overflow:hidden!important}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 .col{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;gap:8px;min-height:360px}
 .col.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.ch{display:flex;align-items:baseline;gap:6px}
+.ch{display:flex;align-items:baseline;gap:0 6px;flex-wrap:wrap}
 .ch b{font-size:24px;font-weight:600;letter-spacing:-.02em}
 .col.today .ch b{color:var(--acc)}
 .ch span{font-size:14px;color:var(--mut)}
@@ -521,7 +528,7 @@ function chip(e,s){if(typeof s!=='string')s='';const t=tint(e);const w=who(e);le
   return '<button class="chip" data-act="ev" data-id="'+e.id+'" style="background:'+t[0]+';border-color:'+t[1]+'">'+(e.time?'<b>'+e.time+'</b>':'')+'<span class="tt">'+esc(e.title)+'</span><span class="dots">'+w.map(m=>'<i style="background:'+grad(m.color)+'"></i>').join('')+'</span>'+lh+'</button>';}
 
 function header(){const n=new Date();wxHead();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());
-  $('#today').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()];$('#week').textContent='Vecka '+isoWk(n);
+  $('#today').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()]+(hol(ds(n))?' · '+hol(ds(n)).n:'');$('#week').textContent='Vecka '+isoWk(n);
   $('#famRow').innerHTML=fam().map(m=>av(m,36)).join('');
   $('#nclock').textContent=pad(n.getHours())+':'+pad(n.getMinutes());$('#ndate').textContent=DL[wd(n)]+' '+n.getDate()+' '+MO[n.getMonth()];
   const tm=addD(n,1);let nx='';const tj=jobs(ds(tm)).filter(j=>!j.off)[0];if(tj&&mem(tj.l))nx='Imorgon lämnar '+mem(tj.l).name+' '+tj.lt+' ('+tj.name+')';
@@ -650,7 +657,7 @@ function wxTips(s){const P0=wxPts();if(!P0)return [];const pts=P0.filter(p=>{con
   if(mn<=0)t.push('Vantar och mössa');else if(mn<=6)t.push('Varm jacka');
   if(wind>=10)t.push('Blåsigt');
   if(!t.length)t.push(mn>=15?'Lätta kläder':'Vanliga kläder');return t;}
-function morningText(s,id){const L=[];const nm=x=>{if(x===id)return 'Du';const m=mem(x);return m?m.name:'';};
+function morningText(s,id){const L=[];if(hol(s))L.push('Idag: '+hol(s).n);const nm=x=>{if(x===id)return 'Du';const m=mem(x);return m?m.name:'';};
   jobs(s).forEach(j=>{if(j.off)return;const kt=nameList(j.kids)||j.name;
     if(j.l&&j.l!=='-'&&mem(j.l))L.push(nm(j.l)+' lämnar '+kt+(j.lt?' '+j.lt:''));
     if(j.h&&j.h!=='-'&&mem(j.h))L.push(nm(j.h)+' hämtar '+kt+(j.ht?' '+j.ht:''));});
@@ -721,7 +728,7 @@ function avisCard(card){const intro=C.state==='helper'?'Påminnelse innan du ska
 
 
 // ---------- Automatisk uppdatering ----------
-const APPV='7.2';
+const APPV='7.3';
 const U={last:Date.now(),seen:null,t:0};
 ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{U.last=Date.now();},{passive:true}));
 function updIdle(){const a=document.activeElement;return Date.now()-U.last>60000&&!($('#modal')&&$('#modal').classList.contains('on'))&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName));}
@@ -789,13 +796,36 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C.state==
     if(!sh||!sh.contains(e.target)){e.preventDefault();return;}
     const dy=e.touches[0].clientY-y0;const atTop=sh.scrollTop<=0,atEnd=sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1;
     if(sh.scrollHeight<=sh.clientHeight||(atTop&&dy>0)||(atEnd&&dy<0))e.preventDefault();},{passive:false});})();
+// ---------- Helgdagar och högtider (svensk kalender, räknas ut i appen) ----------
+const HOLC={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,(x%31)+1);}
+function holYear(y){if(HOLC[y])return HOLC[y];const o={};const D=(m,d)=>new Date(y,m-1,d);
+  const put=(d,n,red)=>{const k=ds(d);if(o[k]){o[k].n+=' · '+n;o[k].red=o[k].red||!!red;}else o[k]={n:n,red:!!red};};
+  const first=(m,d0,dow)=>{for(let i=0;i<7;i++){const d=D(m,d0+i);if(d.getDay()===dow)return d;}};
+  const E=easter(y),eo=n=>addD(E,n);
+  put(D(1,1),'Nyårsdagen',1);put(D(1,5),'Trettondagsafton');put(D(1,6),'Trettondedag jul',1);
+  put(D(2,14),'Alla hjärtans dag');put(eo(-47),'Fettisdagen');
+  put(eo(-3),'Skärtorsdagen');put(eo(-2),'Långfredagen',1);put(eo(-1),'Påskafton');put(E,'Påskdagen',1);put(eo(1),'Annandag påsk',1);
+  put(D(4,30),'Valborgsmässoafton');put(D(5,1),'Första maj',1);put(eo(39),'Kristi himmelsfärdsdag',1);
+  put(eo(48),'Pingstafton');put(eo(49),'Pingstdagen',1);
+  let md=D(5,31);while(md.getDay()!==0)md=addD(md,-1);put(md,'Mors dag');
+  put(D(6,6),'Sveriges nationaldag',1);
+  const ms=first(6,19,5);put(ms,'Midsommarafton');put(addD(ms,1),'Midsommardagen',1);
+  const ah=first(10,31,6);put(addD(ah,-1),'Allhelgonaafton');put(ah,'Alla helgons dag',1);
+  put(addD(first(11,1,0),7),'Fars dag');put(first(11,27,0),'Första advent');
+  put(D(12,13),'Lucia');put(D(12,24),'Julafton');put(D(12,25),'Juldagen',1);put(D(12,26),'Annandag jul',1);put(D(12,31),'Nyårsafton');
+  HOLC[y]=o;return o;}
+const hol=s=>{if(S.hol===false||!s)return null;return holYear(+String(s).slice(0,4))[s]||null;};
+const holTag=s=>{const h=hol(s);return h?'<span class="hol'+(h.red?' red':'')+'">'+esc(h.n)+'</span>':'';};
+const holRed=s=>{const h=hol(s);return h&&h.red?' red':'';};
+
 const V={};
 V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
   const T={};
   T.drop=()=>dropCard();
-  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2><div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version '+APPV+'</div></div>';
+  T.idag=()=>'<div class="card"><h2>Idag<span class="n">'+evs(today).length+' saker</span></h2>'+(hol(today)?'<div class="holday'+holRed(today)+'">'+esc(hol(today).n)+'</div>':'')+'<div class="scrl">'+agenda(today)+'</div><div class="note">'+(C.on?'Synkat med familjen.':'Exempel: händelserna är påhittade.')+' Version '+APPV+'</div></div>';
   T.veckan=()=>{const days=[];for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);const e=evs(s);
-    days.push('<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
+    days.push('<div class="day'+(s===today?' today':'')+holRed(s)+'"><div class="dn">'+DS[i]+'<b>'+d.getDate()+'</b>'+holTag(s)+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div><div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>');}
     return '<div class="card"><h2>Veckan<span class="n">v. '+isoWk(n)+'</span></h2><div class="scrl days">'+days.join('')+'</div></div>';};
   T.inkop=()=>'<div class="card"><h2>Inköpslistan<span class="n">'+S.shop.filter(x=>!x.done).length+' kvar</span></h2>'+addForm('qadd')+'<div class="scrl">'+shopList(true)+'</div></div>';
   T.mat=()=>{let r='';for(let i=0;i<7;i++){const s=ds(addD(m,i));r+='<div class="mline'+(s===today?' today':'')+'"><span>'+DS[i]+'</span>'+esc(S.meals[s]||'–')+'</div>';}return '<div class="card"><h2>Veckans mat</h2><div class="scrl">'+r+'</div></div>';};
@@ -810,7 +840,7 @@ V.hem=()=>{const n=new Date();const today=ds(n);const m=monday(n);
 const VK={};
 VK.vecka=()=>{const m=addD(monday(new Date()),ui.wk*7);const today=ds(new Date());let h='<div class="vh"><h1>Vecka '+isoWk(m)+'</h1><span class="mut">'+m.getDate()+' '+MO[m.getMonth()]+' – '+addD(m,6).getDate()+' '+MO[addD(m,6).getMonth()]+'</span><span class="nv"><button class="btn" data-act="wk" data-d="-1" aria-label="Förra veckan">‹</button><button class="btn" data-act="wk" data-d="0">Idag</button><button class="btn" data-act="wk" data-d="1" aria-label="Nästa vecka">›</button></span></div><div class="wk">';
   for(let i=0;i<7;i++){const d=addD(m,i);const s=ds(d);
-    h+='<div class="col'+(s===today?' today':'')+'"><div class="ch"><b>'+d.getDate()+'</b><span>'+DL[i]+'</span></div>';
+    h+='<div class="col'+(s===today?' today':'')+holRed(s)+'"><div class="ch"><b>'+d.getDate()+'</b><span>'+DL[i]+'</span>'+holTag(s)+'</div>';
     jobs(s).filter(j=>j.key.indexOf('ev-')!==0).forEach(j=>{h+='<button class="wl'+(j.o?' chgd':'')+'" data-act="job" data-key="'+esc(j.key)+'" data-date="'+s+'"><span class="wln">'+esc(j.name)+'</span>'+(j.off?'<span class="small">Ingen</span>':'<span class="lhr">'+lhMini(j.l,'L')+lhMini(j.h,'H')+'</span>')+'</button>';});
     h+=evs(s).map(e=>chip(e,s)).join('')+'<button class="plus" data-act="add" data-date="'+s+'">+ Lägg till</button><button class="ml" data-act="go" data-v="mat" style="background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:40px"><span>'+esc(S.meals[s]||'Ingen mat planerad')+'</span></button></div>';}
   return h+'</div>';};
@@ -819,12 +849,12 @@ VK.manad=()=>{const n=new Date();const f=new Date(n.getFullYear(),n.getMonth()+u
   let h='<div class="vh"><h1>'+MO[f.getMonth()].charAt(0).toUpperCase()+MO[f.getMonth()].slice(1)+' '+f.getFullYear()+'</h1><span class="nv"><button class="btn" data-act="mo" data-d="-1" aria-label="Förra månaden">‹</button><button class="btn" data-act="mo" data-d="0">Idag</button><button class="btn" data-act="mo" data-d="1" aria-label="Nästa månad">›</button></span></div><div class="mg">'+DS.map(x=>'<div class="mh">'+x+'</div>').join('');
   const weeks=Math.ceil((wd(f)+new Date(f.getFullYear(),f.getMonth()+1,0).getDate())/7);
   for(let i=0;i<weeks*7;i++){const d=addD(st,i);const s=ds(d);const e=evs(s);
-    h+='<button class="mc'+(d.getMonth()!==f.getMonth()?' out':'')+(s===today?' today':'')+'" data-act="toweek" data-date="'+s+'"><span class="dn">'+d.getDate()+'</span>'+e.slice(0,3).map(x=>{const t=tint(x);return '<span class="mb" style="background:'+t[0]+'">'+esc(x.title)+'</span>';}).join('')+(e.length>3?'<span class="more">+'+(e.length-3)+' till</span>':'')+'</button>';}
+    h+='<button class="mc'+(d.getMonth()!==f.getMonth()?' out':'')+(s===today?' today':'')+holRed(s)+'" data-act="toweek" data-date="'+s+'"><span class="dn">'+d.getDate()+'</span>'+(hol(s)?'<span class="mh">'+esc(hol(s).n)+'</span>':'')+e.slice(0,3).map(x=>{const t=tint(x);return '<span class="mb" style="background:'+t[0]+'">'+esc(x.title)+'</span>';}).join('')+(e.length>3?'<span class="more">+'+(e.length-3)+' till</span>':'')+'</button>';}
   return h+'</div><p class="small">Tryck på en dag för att öppna veckan.</p>';};
 
 VK.lista=()=>{const n=new Date();const today=ds(n);let h='<div class="vh"><h1>Kommande</h1><span class="mut">14 dagar framåt</span></div><div class="card">';
   for(let i=0;i<14;i++){const d=addD(n,i);const s=ds(d);const e=evs(s);const jb=jobs(s);
-    h+='<div class="day'+(s===today?' today':'')+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b>'+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="lj"><b>'+esc(j.name)+'</b>'+(j.off?'<span>ingen idag</span>':'<span class="lhr">'+lhMini(j.l,'L')+(j.lt?'<span class="lt">'+j.lt+'</span>':'')+lhMini(j.h,'H')+(j.ht?'<span class="lt">'+j.ht+'</span>':'')+'</span>')+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
+    h+='<div class="day'+(s===today?' today':'')+holRed(s)+'"><div class="dn">'+DS[wd(d)]+'<b>'+d.getDate()+'</b>'+holTag(s)+wxMini(s)+'</div><div><div class="evs">'+(e.length?e.map(x=>chip(x)).join(''):'<span class="small">Inget inplanerat</span>')+'</div>'+jb.map(j=>'<div class="lj"><b>'+esc(j.name)+'</b>'+(j.off?'<span>ingen idag</span>':'<span class="lhr">'+lhMini(j.l,'L')+(j.lt?'<span class="lt">'+j.lt+'</span>':'')+lhMini(j.h,'H')+(j.ht?'<span class="lt">'+j.ht+'</span>':'')+'</span>')+'</div>').join('')+'<div class="meal"><svg class="i" width="16" height="16" viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 01-16 0z"/></svg>'+esc(S.meals[s]||'Ingen mat planerad')+'</div></div></div>';}
   return h+'</div>';};
 V.kalender=()=>{const c=VK[S.cal]?S.cal:'vecka';const seg='<div class="seg" role="tablist" aria-label="Välj vy">'+[['vecka','Vecka'],['manad','Månad'],['lista','Lista']].map(o=>'<button data-act="cal" data-v="'+o[0]+'" class="'+(c===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>';
   return VK[c]().replace('</h1>','</h1>'+seg);};
@@ -863,7 +893,7 @@ V.installningar=()=>{const tl=S.tiles.map((t,i)=>'<div class="tl"><label class="
     konto:['Konto',konto],
     lh:['Lämna och hämta',()=>card('Lämna och hämta','Platser där barnen lämnas och hämtas, med tider och vem som brukar göra det varje veckodag. Ändringar för en enstaka dag gör du direkt på hemvyn eller i kalendern.',pl+'<button class="btn" data-act="padd">+ Lägg till plats</button>')],
     hemvy:['Hemvyn',()=>card('Hemvyn','Välj vilka rutor som visas, i vilken kolumn och i vilken ordning.',tl)+wxSet(card)],
-    kal:['Kalendrar',()=>gcard()+card('Andra kalendrar (skola, förening)','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
+    kal:['Kalendrar',()=>gcard()+card('Helgdagar och högtider','Röda dagar, aftnar och högtider som Lucia, Mors dag och Första advent visas i kalendern och på hemvyn. Gäller hela familjen.','<label class="ck"><input type="checkbox" data-ch="hol"'+(S.hol!==false?' checked':'')+'>Visa helgdagar och högtider</label>')+card('Andra kalendrar (skola, förening)','Klistra in kalenderlänken (iCal) från skolan, föreningen eller din egen kalender. Händelserna visas med källa och kan bara läsas.',cl+'<form data-form="cal" class="calf"><div class="two"><div class="fld"><label for="c-src">Källa</label><select id="c-src">'+SOURCES.map(s=>'<option>'+s+'</option>').join('')+'</select></div><div class="fld"><label for="c-name">Namn</label><input type="text" id="c-name" placeholder="T.ex. Förskolan"></div></div><div class="fld"><label for="c-url">Kalenderlänk</label><input type="text" id="c-url" placeholder="https://… eller webcal://…"></div><button class="btn p" type="submit">Lägg till kalender</button><p class="small">I prototypen sparas bara kopplingen. Hämtningen byggs i etapp 1.</p></form>')],
     butik:['Butiken',()=>card('Butikens ordning','Sortera avdelningarna i den ordning du går i butiken. Inköpslistan följer den här ordningen.',S.cats.map((c,i)=>'<div class="ord"><span>'+esc(c)+'</span><button data-act="cat" data-i="'+i+'" data-d="-1" aria-label="Flytta upp">↑</button><button data-act="cat" data-i="'+i+'" data-d="1" aria-label="Flytta ner">↓</button></div>').join(''))],
     avis:['Aviseringar',()=>{pushPrep();return avisCard(card);}],
     utse:['Utseende',()=>card('Utseende','Automatiskt följer enhetens ljusa och mörka läge.','<div class="seg">'+[['auto','Automatiskt'],['light','Ljust'],['dark','Mörkt']].map(o=>'<button data-act="theme" data-v="'+o[0]+'" class="'+(S.theme===o[0]?'on':'')+'">'+o[1]+'</button>').join('')+'</div>')],
@@ -919,7 +949,7 @@ const COLS=[
   {t:'job_overrides',list:()=>Object.keys(S.ovr).map(k=>{const i=k.lastIndexOf('|');return {job_key:k.slice(0,i),date:k.slice(i+1),data:S.ovr[k]};}),key:o=>o.job_key+'|'+o.date,oldKey:o=>o.job_key+'|'+o.date,conflict:'household_id,job_key,date',
     delq:(q,k)=>{const i=k.lastIndexOf('|');return q.eq('job_key',k.slice(0,i)).eq('date',k.slice(i+1));},
     from:r=>({job_key:r.job_key,date:r.date,data:r.data||{}}),to:o=>({household_id:C.hid,job_key:o.job_key,date:o.date,data:o.data}),put:o=>{S.ovr[o.job_key+'|'+o.date]=o.data;},remove:k=>{delete S.ovr[k];}}];
-const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals,wx:S.wx});
+const shared=()=>({cats:S.cats,quick:S.quick,favs:S.favs,cals:S.cals,wx:S.wx,hol:S.hol!==false});
 function setStatus(s){C.status=s;const b=$('#cloudBtn');if(b)b.innerHTML=cloudBtnHtml();}
 function cloudSync(){if(!C.on||!C.hid)return;clearTimeout(C.timer);C.timer=setTimeout(doSync,300);}
 async function doSync(){if(!C.on)return;if(C.busy){C.again=true;return;}C.busy=true;let fail=null;
@@ -961,7 +991,7 @@ window.addEventListener('pageshow',()=>{if(C.on)cloudRefresh('pageshow');});
 async function cloudLoad(){const hid=C.hid;const q=t=>C.sb.from(t).select('*').eq('household_id',hid);
   const res=await Promise.all([C.sb.from('households').select('*').eq('id',hid).single(),q('members').order('sort'),q('places').order('sort'),q('shop_items').order('created_at',{ascending:false}),(C.v3?q('events').eq('deleted',false):q('events')),q('meals'),q('job_overrides')]);
   for(const r of res){if(r.error)throw r.error;}
-  const st=res[0].data.settings||{};['cats','quick','favs','cals','wx'].forEach(k=>{if(st[k])S[k]=st[k];});wxLoad();S.hname=res[0].data.name||'';S.isCloud=true;
+  const st=res[0].data.settings||{};['cats','quick','favs','cals','wx','hol'].forEach(k=>{if(k==='hol'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();S.hname=res[0].data.name||'';S.isCloud=true;
   S.members=res[1].data.map(COLS[0].from);S.places=res[2].data.map(COLS[1].from);S.shop=res[3].data.map(COLS[2].from);S.events=res[4].data.map(COLS[3].from);
   S.meals={};res[5].data.forEach(r=>{S.meals[r.date]=r.dish;});S.ovr={};res[6].data.forEach(r=>{S.ovr[r.job_key+'|'+r.date]=r.data||{};});
   C.sent={};COLS.forEach(col=>col.list().forEach(it=>{C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}));C.sent.settings=JSON.stringify(shared());C.sent.hname=S.hname;
@@ -971,7 +1001,7 @@ function cloudSubscribe(){if(C.ch)C.sb.removeChannel(C.ch);const ch=C.sb.channel
     ch.on('postgres_changes',{event:'INSERT',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:col.t,filter:'household_id=eq.'+C.hid},p=>applyRemote(col,p.new,false));
     ch.on('postgres_changes',{event:'DELETE',schema:'public',table:col.t},p=>{if(p.old&&p.old.household_id&&p.old.household_id!==C.hid)return;applyRemote(col,p.old,true);});});
-  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals','wx'].forEach(k=>{if(st[k])S[k]=st[k];});wxLoad();C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
+  ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'households',filter:'id=eq.'+C.hid},p=>{const st=p.new.settings||{};['cats','quick','favs','cals','wx','hol'].forEach(k=>{if(k==='hol'?typeof st[k]==='boolean':st[k])S[k]=st[k];});wxLoad();C.sent.settings=JSON.stringify(shared());if(p.new.name!=null){S.hname=p.new.name;C.sent.hname=S.hname;}saveLocal();softRender();});
   C.rt='CONNECTING';ch.subscribe((st,err)=>{C.rt=st;if(err)C.rtErr=String(err&&err.message||err);if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(C.rtRetry);C.rtRetry=setTimeout(()=>{if(C.on&&!document.hidden)cloudSubscribe();},15000);}});C.ch=ch;}
 function applyRemote(col,row,del){if(!row)return;if(!del&&col.t==='events'&&row.deleted){del=true;}if(del){const k=col.oldKey(row);if(k==null)return;col.remove(String(k));delete C.sent[col.t+':'+k];}
   else{const it=col.from(row);if(col.t==='members'){const old=mem(it.id);}col.put(it);C.sent[col.t+':'+col.key(it)]=JSON.stringify(col.to(it));}
@@ -1140,6 +1170,7 @@ document.addEventListener('change',e=>{const t=e.target;const k=t.dataset&&t.dat
   if(k==='pp'){P.prefs[t.dataset.k]=t.checked;pushPrefs();return;}
   if(k==='pplead'){P.prefs.lead=+t.value;pushPrefs();return;}
   if(k==='ppmt'){if(/^\d\d:\d\d$/.test(t.value)){P.prefs.mt=t.value;pushPrefs();}return;}
+  if(k==='hol'){S.hol=t.checked;go();return;}
   if(k==='wxp'){const x=WXP.filter(y=>y[0]===t.value)[0];if(!x)return;S.wx={name:x[0],lat:x[1],lon:x[2]};go();wxLoad(true);return;}
   if(k==='tile'){S.tiles[+t.dataset.i].on=t.checked;go();return;}
   if(k==='hname'){S.hname=t.value.trim();go();return;}
