@@ -30,7 +30,7 @@ with sync_playwright() as p:
   ok(B.locator('.onb').count()==0,'B: Johanna kommer direkt in i familjen')
   B.goto(URL+'#inkop');B.wait_for_timeout(600)
   ok(B.locator('.item',has_text='Mjölk').count()==1,'B: Johanna ser Mjölk')
-  B.click('.item:has-text("Mjölk")');B.wait_for_timeout(900)
+  B.click('.item:has-text("Mjölk") .ring');B.wait_for_timeout(900)
   A.goto(URL+'#inkop');A.wait_for_timeout(100)
   A.wait_for_timeout(500);ok(A.locator('.item.done',has_text='Mjölk').count()==1,'A: Mjölk avbockad hos Jimmie')
   A.click('[data-act=clear]');A.wait_for_timeout(900)
